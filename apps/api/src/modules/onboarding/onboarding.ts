@@ -35,7 +35,13 @@ export async function applyOnboarding(deps: Deps, {company, tax}: OnboardingInpu
         activity: tax.activity,
         activityStart: tax.activityStart,
         cfeExemptFirstYear: true,
-        periods: [{...defaultPeriod(tax.activity, tax.activityStart), versementLiberatoire: tax.versementLiberatoire}],
+        periods: [
+            {
+                ...defaultPeriod(tax.activity, tax.activityStart),
+                versementLiberatoire: tax.versementLiberatoire,
+                declarationFrequency: tax.declarationFrequency,
+            },
+        ],
         // No deadline by default: the user turns them on in the tax settings
         autoDeadlines: false,
     };

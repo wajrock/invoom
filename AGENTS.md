@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Guidance for coding agents working on Invoom. Read [docs/architecture.md](docs/architecture.md) before structural changes.
+Guidance for coding agents working on Invoom. Read [docs/architecture.md](docs/architecture.md) before structural changes, and [docs/roadmap.md](docs/roadmap.md) before proposing features.
 
 ## Commands
 
@@ -30,6 +30,7 @@ pnpm --filter @invoom/api db:generate   # after editing apps/api/src/db/schema
 - **Money** is an integer number of cents; **dates** are `YYYY-MM-DD` strings computed in UTC.
 - **Auth**: never weaken rate limiting, single-use tokens or the "same answer whether the account exists" behaviour of sign-up and recovery.
 - **Language**: code, comments, commit messages and docs in English; user-facing text in French.
+- **French businesses only**: Invoom serves French micro-entrepreneurs (URSSAF, versement libératoire, CFE, French VAT mentions). Clients can be anywhere: their country drives the VAT mention and the English invoice (`features/clients/countries.ts`, `modules/invoices/vat-mention.ts`). Don't add support for businesses based elsewhere.
 - **Comments** explain why, not what. Don't add comments that restate the code.
 - **Style**: Prettier config at the root (4 spaces, no bracket spacing, semicolons, single quotes, width 120). Don't disable lint rules to make code pass.
 - **Angular**: standalone components, signals, `@if/@for` control flow, `templateUrl` for templates over ~30 lines, files under ~250 lines. Reuse `shared/` components before creating new ones.

@@ -21,6 +21,7 @@ test('onboarding: complete answers pass, the SIRET loses its spaces', () => {
     const parsed = onboardingSchema.parse(valid);
     assert.equal(parsed.company.siret, '73282932000074');
     assert.equal(parsed.tax.versementLiberatoire, false);
+    assert.equal(parsed.tax.declarationFrequency, 'quarterly');
 });
 
 test('onboarding: the SIRET must have 14 digits and a valid checksum', () => {
@@ -33,4 +34,10 @@ test('onboarding: the bank details are required', () => {
     for (const field of ['iban', 'bank', 'accountHolder']) {
         assert.equal(onboardingSchema.safeParse(withCompany({[field]: ' '})).success, false, field);
     }
+});
+
+test('onboarding: the URSSAF declaration is monthly or quarterly', () => {
+    const tax = (declarationFrequency: string) => ({...valid, tax: {...valid.tax, declarationFrequency}});
+    assert.equal(onboardingSchema.parse(tax('monthly')).tax.declarationFrequency, 'monthly');
+    assert.equal(onboardingSchema.safeParse(tax('yearly')).success, false);
 });

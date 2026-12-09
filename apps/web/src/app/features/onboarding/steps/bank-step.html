@@ -1,0 +1,57 @@
+<div class="grid content-start gap-2">
+    <label hlmLabel for="ob-holder">Titulaire du compte</label>
+    <input
+        hlmInput
+        id="ob-holder"
+        [forceInvalid]="!!p.errors().holder"
+        [attr.aria-describedby]="p.errors().holder ? 'ob-holder-error' : null"
+        (ngModelChange)="p.edited('holder')"
+        name="accountHolder"
+        autocomplete="name"
+        [(ngModel)]="p.company.accountHolder"
+    />
+    <app-field-error messageId="ob-holder-error" [message]="p.errors().holder" />
+</div>
+<div class="grid content-start gap-2">
+    <label hlmLabel for="ob-iban">IBAN</label>
+    <input
+        hlmInput
+        id="ob-iban"
+        [forceInvalid]="!!p.errors().iban"
+        [attr.aria-describedby]="p.errors().iban ? 'ob-iban-error' : null"
+        (ngModelChange)="p.edited('iban')"
+        name="iban"
+        placeholder="FR76 …"
+        [(ngModel)]="p.company.iban"
+    />
+    <app-field-error messageId="ob-iban-error" [message]="p.errors().iban" />
+</div>
+<div class="grid gap-4 sm:grid-cols-2">
+    <div class="grid content-start gap-2">
+        <label hlmLabel for="ob-bic">BIC / SWIFT</label>
+        <input
+            hlmInput
+            id="ob-bic"
+            [forceInvalid]="!!p.errors().bic"
+            [attr.aria-describedby]="p.errors().bic ? 'ob-bic-error' : null"
+            (ngModelChange)="p.edited('bic')"
+            name="bic"
+            [(ngModel)]="p.company.bic"
+        />
+        <app-field-error messageId="ob-bic-error" [message]="p.errors().bic" />
+    </div>
+    <div class="grid content-start gap-2">
+        <label hlmLabel for="ob-bank">Banque</label>
+        <input
+            hlmInput
+            id="ob-bank"
+            [forceInvalid]="!!p.errors().bank"
+            [attr.aria-describedby]="p.errors().bank ? 'ob-bank-error' : null"
+            (ngModelChange)="p.edited('bank')"
+            name="bank"
+            placeholder="Nom de ta banque"
+            [(ngModel)]="p.company.bank"
+        />
+        <app-field-error messageId="ob-bank-error" [message]="p.errors().bank" />
+    </div>
+</div>

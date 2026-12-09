@@ -34,6 +34,8 @@ export const onboardingSchema = z.object({
         activity: z.enum(['bnc', 'bnc_cipav', 'bic_services', 'bic_vente']),
         activityStart: isoDate,
         versementLiberatoire: z.boolean().default(false),
+        /** URSSAF revenue declaration, chosen when the business was registered */
+        declarationFrequency: z.enum(['monthly', 'quarterly']).default('quarterly'),
     }),
 });
 export type OnboardingInput = z.infer<typeof onboardingSchema>;

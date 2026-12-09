@@ -1,6 +1,6 @@
 import {inject, Injectable} from '@angular/core';
 import {ApiClient} from '../../core/http/api-client';
-import type {Activity} from '../settings/tax-settings.models';
+import type {Activity, DeclarationFrequency} from '../settings/tax-settings.models';
 
 export interface OnboardingInput {
     company: {
@@ -15,7 +15,12 @@ export interface OnboardingInput {
         bank: string;
         accountHolder: string;
     };
-    tax: {activity: Activity; activityStart: string; versementLiberatoire: boolean};
+    tax: {
+        activity: Activity;
+        activityStart: string;
+        versementLiberatoire: boolean;
+        declarationFrequency: DeclarationFrequency;
+    };
 }
 
 @Injectable({providedIn: 'root'})

@@ -1,0 +1,98 @@
+<div class="grid content-start gap-2">
+    <label hlmLabel for="ob-name">Nom ou dénomination</label>
+    <input
+        hlmInput
+        id="ob-name"
+        [forceInvalid]="!!p.errors().name"
+        [attr.aria-describedby]="p.errors().name ? 'ob-name-error' : null"
+        (ngModelChange)="p.edited('name')"
+        name="name"
+        autocomplete="organization"
+        [(ngModel)]="p.company.name"
+    />
+    <app-field-error messageId="ob-name-error" [message]="p.errors().name" />
+</div>
+
+<div class="grid gap-4 sm:grid-cols-2">
+    <div class="grid content-start gap-2">
+        <label hlmLabel for="ob-legal">Forme juridique</label>
+        <input
+            hlmInput
+            id="ob-legal"
+            [forceInvalid]="!!p.errors().legal"
+            [attr.aria-describedby]="p.errors().legal ? 'ob-legal-error' : null"
+            (ngModelChange)="p.edited('legal')"
+            name="legal"
+            [(ngModel)]="p.company.legal"
+        />
+        <app-field-error messageId="ob-legal-error" [message]="p.errors().legal" />
+    </div>
+    <div class="grid content-start gap-2">
+        <!-- The button spans the row: its tooltip, centred on it, then fits on a phone -->
+        <div class="flex h-3.5 items-center gap-1">
+            <label hlmLabel for="ob-siret">SIRET</label>
+            <button
+                type="button"
+                class="text-muted-foreground hover:text-foreground -my-1 grid h-6 flex-1 justify-items-start rounded-md pl-1"
+                aria-label="Où trouver mon SIRET ?"
+                hlmTooltip="Sur ton avis de situation INSEE, ou sur annuaire-entreprises.data.gouv.fr"
+                position="top"
+            >
+                <ng-icon name="lucideInfo" class="text-sm" />
+            </button>
+        </div>
+        <input
+            hlmInput
+            id="ob-siret"
+            [forceInvalid]="!!p.errors().siret"
+            [attr.aria-describedby]="p.errors().siret ? 'ob-siret-error' : null"
+            (ngModelChange)="p.edited('siret', $event)"
+            name="siret"
+            inputmode="numeric"
+            placeholder="14 chiffres"
+            (blur)="p.tidySiret()"
+            [(ngModel)]="p.company.siret"
+        />
+        <app-field-error messageId="ob-siret-error" [message]="p.errors().siret" />
+    </div>
+</div>
+
+<div class="grid content-start gap-2">
+    <label hlmLabel for="ob-address">Adresse</label>
+    <textarea
+        hlmTextarea
+        id="ob-address"
+        [forceInvalid]="!!p.errors().address"
+        [attr.aria-describedby]="p.errors().address ? 'ob-address-error' : null"
+        (ngModelChange)="p.edited('address')"
+        name="address"
+        rows="2"
+        autocomplete="street-address"
+        [placeholder]="addressPlaceholder"
+        [(ngModel)]="p.company.address"
+    ></textarea>
+    <app-field-error messageId="ob-address-error" [message]="p.errors().address" />
+</div>
+<div class="grid gap-4 sm:grid-cols-2">
+    <div class="grid content-start gap-2">
+        <label hlmLabel for="ob-email">E-mail de contact</label>
+        <input
+            hlmInput
+            id="ob-email"
+            [forceInvalid]="!!p.errors().email"
+            [attr.aria-describedby]="p.errors().email ? 'ob-email-error' : null"
+            (ngModelChange)="p.edited('email')"
+            name="email"
+            type="email"
+            autocomplete="email"
+            [(ngModel)]="p.company.email"
+        />
+        <app-field-error messageId="ob-email-error" [message]="p.errors().email" />
+    </div>
+    <div class="grid content-start gap-2">
+        <label hlmLabel for="ob-phone">
+            Téléphone <span class="text-muted-foreground font-normal">(optionnel)</span>
+        </label>
+        <input hlmInput id="ob-phone" name="phone" type="tel" autocomplete="tel" [(ngModel)]="p.company.phone" />
+    </div>
+</div>

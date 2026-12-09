@@ -1,0 +1,52 @@
+<div class="grid content-start gap-2">
+    <label hlmLabel for="ob-activity">Type d’activité</label>
+    <select class="select-native" id="ob-activity" name="activity" [(ngModel)]="p.tax.activity">
+        @for (a of p.activities(); track a.activity) {
+            <option [value]="a.activity">{{ a.label }}</option>
+        }
+    </select>
+</div>
+<div class="grid gap-4 sm:grid-cols-2">
+    <div class="grid content-start gap-2">
+        <label hlmLabel for="ob-start">Début d’activité</label>
+        <app-date-input
+            inputId="ob-start"
+            name="activityStart"
+            [(ngModel)]="p.tax.activityStart"
+            (ngModelChange)="p.edited('start')"
+        />
+        <app-field-error messageId="ob-start-error" [message]="p.errors().start" />
+    </div>
+    <div class="grid content-start gap-2">
+        <label hlmLabel for="ob-frequency">Déclaration URSSAF</label>
+        <select
+            class="select-native"
+            id="ob-frequency"
+            name="declarationFrequency"
+            aria-describedby="ob-frequency-hint"
+            [(ngModel)]="p.tax.declarationFrequency"
+        >
+            <option value="quarterly">Trimestrielle</option>
+            <option value="monthly">Mensuelle</option>
+        </select>
+        <p id="ob-frequency-hint" class="text-muted-foreground text-xs leading-snug">
+            Choisie à la création, visible sur ton espace URSSAF.
+        </p>
+    </div>
+</div>
+
+<div class="flex items-center justify-between gap-3 border-t pt-4">
+    <label hlmLabel for="ob-vl">
+        <span class="grid gap-0.5">
+            Versement libératoire de l’impôt
+            <span class="text-muted-foreground text-xs font-normal">
+                L’impôt sur le revenu est payé avec les cotisations, en pourcentage du chiffre d’affaires.
+            </span>
+        </span>
+    </label>
+    <hlm-switch
+        inputId="ob-vl"
+        [checked]="p.tax.versementLiberatoire"
+        (checkedChange)="p.tax.versementLiberatoire = $event"
+    />
+</div>
