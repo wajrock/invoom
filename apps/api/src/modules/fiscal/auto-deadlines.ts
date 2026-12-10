@@ -95,12 +95,11 @@ export function generateDeadlines(years: number[], items: Encaissement[], s: Tax
             const from = periodStart < s.activityStart ? s.activityStart : periodStart;
             const c = sumBetween(from, periodEnd);
             const name = monthly ? `${MONTHS_FR[i]} ${year}` : `T${i + 1} ${year}`;
-            // French elision before a vowel: « d’avril », « d’août », « d’octobre »
-            const label = monthly ? `${/^[aeiouéèâ]/i.test(name) ? 'd’' : 'de '}${name}` : `du ${name}`;
             out.push({
                 autoKey: monthly ? `urssaf:${year}-${pad(i + 1)}` : `urssaf:${year}-Q${i + 1}`,
                 kind: 'urssaf',
-                title: inFirst ? `Première déclaration URSSAF : ${name}` : `Déclaration URSSAF ${label}`,
+                // Short for phones: the URSSAF tag sits under it, and the note tells the first declaration apart
+                title: `Déclaration ${name}`,
                 // URSSAF moves due dates falling on a weekend or holiday to the next business day
                 dueOn: inFirst ? firstDue : nextBusinessDay(lastDayOfMonth(year, monthly ? i + 1 : i * 3 + 3)),
                 amount: c.urssaf,

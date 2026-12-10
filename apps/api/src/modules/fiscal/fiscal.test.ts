@@ -68,7 +68,8 @@ test('quarterly deadlines and CFE', () => {
         [q2?.periodStart, q2?.periodEnd, q2?.dueOn, q2?.amount],
         ['2025-04-01', '2025-06-30', '2025-07-31', 256_00],
     );
-    assert.match(q1?.title ?? '', /Première déclaration URSSAF : T1 2025/);
+    assert.equal(q1?.title, 'Déclaration T1 2025');
+    assert.match(q1?.note ?? '', /1re déclaration/);
     assert.equal(d.find((x) => x.autoKey === 'urssaf:2025-Q4')?.dueOn, '2026-02-02'); // 31/01 = samedi
 });
 
