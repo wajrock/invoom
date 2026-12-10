@@ -18,6 +18,18 @@ export function withClientVat(terms: Terms, client: Client, issuedOn: string): T
     return {fr: withVatMention(terms.fr, m.fr), en: withVatMention(terms.en, m.en)};
 }
 
+/** The default invoice terms, worded for a quote */
+export function quoteTerms(terms: Terms): Terms {
+    const reword = (s: string) =>
+        s.replace(/\bCette facture\b/g, 'Ce devis').replace(/\bThis invoice\b/g, 'This quote');
+    return {fr: reword(terms.fr), en: reword(terms.en)};
+}
+
+/** Validity periods offered for a quote, plus the current one when it is unusual */
+export function validityDayOptions(current: number): number[] {
+    return [...new Set([15, 30, 45, 60, 90, current])].sort((a, b) => a - b);
+}
+
 /** Payment delays offered, plus the current one when it is unusual (older invoice, custom default) */
 export function paymentDayOptions(current: number): number[] {
     return [...new Set([0, 7, 15, 30, 45, 60, current])].sort((a, b) => a - b);

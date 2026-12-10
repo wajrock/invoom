@@ -17,9 +17,9 @@ export interface PaymentRow {
     files?: unknown[];
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
+export const today = () => new Date().toISOString().slice(0, 10);
 
-function addDays(iso: string, days: number): string {
+export function addDays(iso: string, days: number): string {
     const d = new Date(`${iso}T00:00:00Z`);
     d.setUTCDate(d.getUTCDate() + days);
     return d.toISOString().slice(0, 10);
@@ -63,6 +63,11 @@ export interface InvoiceInput {
     english?: boolean;
     eurAmount?: number;
     paymentId?: string;
+    /** Quote being invoiced */
+    quoteId?: string;
+    /** From the quote: the invoice must match what the client accepted, not the client's current settings */
+    currency?: string;
+    vatRate?: number;
 }
 
 /**
@@ -94,8 +99,8 @@ export async function invoicePlan(api: ApiCall, input: InvoiceInput) {
         dueOn: addDays(issuedOn, input.paymentDays ?? settings.paymentDays),
         periodFrom: input.periodFrom ?? null,
         periodTo: input.periodTo ?? null,
-        currency: client.currency,
-        vatRate: 0,
+        currency: input.currency ?? client.currency,
+        vatRate: input.vatRate ?? 0,
         lines: input.lines,
         english,
         termsFr: withVatMention(settings.termsFr, mention.fr),
@@ -103,13 +108,18 @@ export async function invoicePlan(api: ApiCall, input: InvoiceInput) {
     };
     const {ht} = invoiceTotals(invoice);
     return {
-        request: {invoice, paymentId: input.paymentId ?? null, eurAmount: input.eurAmount ?? null},
+        request: {
+            invoice,
+            paymentId: input.paymentId ?? null,
+            eurAmount: input.eurAmount ?? null,
+            quoteId: input.quoteId ?? null,
+        },
         summary: {
             number,
             client: client.name,
             issuedOn,
             dueOn: invoice.dueOn,
-            currency: client.currency,
+            currency: invoice.currency,
             totalExclTax: ht,
             english,
             lines: input.lines,

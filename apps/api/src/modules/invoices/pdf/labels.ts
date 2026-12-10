@@ -28,6 +28,11 @@ export const LABELS = {
         currency: 'Devise',
         terms: 'Conditions et mentions légales',
         page: 'Page',
+        quote: 'Devis',
+        quoteIssuedOn: 'Émis le',
+        validUntil: 'Valable jusqu’au',
+        acceptance: 'Bon pour accord',
+        acceptanceHint: 'Date et signature du client, précédées de la mention « Bon pour accord »',
     },
     en: {
         title: 'Invoice',
@@ -56,5 +61,10 @@ export const LABELS = {
         currency: 'Currency',
         terms: 'Terms and conditions',
         page: 'Page',
+        quote: 'Quote',
+        quoteIssuedOn: 'Issued',
+        validUntil: 'Valid until',
+        acceptance: 'Acceptance',
+        acceptanceHint: 'Date and signature of the client, preceded by the words “Approved for agreement”',
     },
 } as const;

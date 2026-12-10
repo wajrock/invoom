@@ -2,7 +2,7 @@ import {and, eq, inArray, sql} from 'drizzle-orm';
 import {Hono} from 'hono';
 import {HTTPException} from 'hono/http-exception';
 import {z} from 'zod';
-import {invoiceFiles, payments} from '../../db/schema/index.ts';
+import {invoiceFiles, payments, quotes} from '../../db/schema/index.ts';
 import type {Deps} from '../../core/deps.ts';
 import {notFound, parseJson} from '../../core/http.ts';
 import {invoiceFileName, invoiceTotals, nextInvoiceNumber} from './invoice.ts';
@@ -16,6 +16,8 @@ import {invoiceSchema, invoiceSettingsSchema, type Invoice} from './invoice.sche
 import type {Client} from '../clients/client.schema.ts';
 import type {PaymentData} from '../payments/payment.schema.ts';
 import {getCompany} from '../company/company.store.ts';
+import type {StoredQuote} from '../quotes/quote.schema.ts';
+import {getQuote} from '../quotes/quotes.store.ts';
 
 /** Arbitrary Postgres advisory lock key that serializes invoice numbering. */
 const INVOICE_NUMBER_LOCK = 72_461_001;
@@ -26,6 +28,8 @@ const generateSchema = z.object({
     invoice: invoiceSchema,
     /** Amount in euros when the invoice uses another currency */
     eurAmount: z.number().int().min(0).max(100_000_000_00).nullable().default(null),
+    /** Quote this invoice comes from: it is marked accepted and linked to the invoice */
+    quoteId: z.uuid().nullable().default(null),
 });
 
 export const invoiceRoutes = (deps: Deps) => {
@@ -55,7 +59,7 @@ export const invoiceRoutes = (deps: Deps) => {
             return c.json(body);
         })
         .get('/next-number', async (c) => {
-            const year = Number(c.req.query('year')) || new Date().getFullYear();
+            const year = Number(c.req.query('year')) || new Date().getUTCFullYear();
             const numbers = (await listPayments(deps)).map((p) => p.invoiceNumber);
             return c.json({number: nextInvoiceNumber(numbers, year)});
         })
@@ -71,8 +75,9 @@ export const invoiceRoutes = (deps: Deps) => {
             });
         })
         .post('/', async (c) => {
-            const {invoice, paymentId, eurAmount} = await parseJson(c, generateSchema);
+            const {invoice, paymentId, eurAmount, quoteId} = await parseJson(c, generateSchema);
             const client = await resolveClient(invoice, paymentId);
+            if (quoteId && !(await getQuote(deps, quoteId))) notFound();
 
             const all = await listPayments(deps);
             const existing = paymentId ? (all.find((p) => p.id === paymentId) ?? notFound()) : null;
@@ -155,6 +160,27 @@ export const invoiceRoutes = (deps: Deps) => {
                     await tx
                         .insert(invoiceFiles)
                         .values({paymentId: id, lang, meta: cipher.encryptJson(meta), content: cipher.encrypt(pdf)});
+                }
+                if (quoteId) {
+                    // Read under the lock: two submissions for one quote must not both invoice it
+                    const [row] = await tx.select({data: quotes.data}).from(quotes).where(eq(quotes.id, quoteId));
+                    if (!row) notFound();
+                    const quote = cipher.decryptJson<StoredQuote>(row.data);
+                    if (quote.invoice && quote.invoice.paymentId !== id)
+                        throw new HTTPException(409, {
+                            message: `Ce devis est déjà facturé (facture ${quote.invoice.number})`,
+                        });
+                    if (quote.clientId !== invoice.clientId)
+                        throw new HTTPException(400, {message: 'Ce devis est adressé à un autre client'});
+                    const linked: StoredQuote = {
+                        ...quote,
+                        status: 'accepted',
+                        invoice: {paymentId: id, number: invoice.number},
+                    };
+                    await tx
+                        .update(quotes)
+                        .set({data: cipher.encryptJson(linked)})
+                        .where(eq(quotes.id, quoteId));
                 }
                 return id;
             });

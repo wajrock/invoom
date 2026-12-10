@@ -10,6 +10,8 @@ import type {Db} from '../db/client.ts';
 import {users, workspaceMembers, workspaces as workspaceTable} from '../db/schema/index.ts';
 import type {WorkspaceRuntime} from '../db/workspace-scope.ts';
 import {DEFAULT_COMPANY} from '../modules/company/company.defaults.ts';
+import {vatMentions, vatRegime, withVatMention} from '../modules/invoices/vat-mention.ts';
+import {quoteTerms} from '../modules/quotes/quote.ts';
 
 /** Gitignored; delete it (pnpm demo:reset) to start again from fresh demo data */
 export const DEMO_DIR = fileURLToPath(new URL('../../.demo', import.meta.url));
@@ -88,8 +90,6 @@ export async function seedDemo(app: Hono) {
             },
         ],
     });
-
-    await call('POST', '/api/platforms/suggested');
 
     const company: Record<string, string> = {
         name: 'Camille Martin',
@@ -224,6 +224,39 @@ export async function seedDemo(app: Hono) {
         if (!payment) continue;
         const paidOn = iso(addDays(new Date(c.issuedOn), 12));
         await call('PUT', `/api/payments/${c.id}`, {...payment, paidOn: paidOn > iso(today) ? iso(today) : paidOn});
+    }
+
+    // Quotes at every stage, one of them past its validity date
+    const clientRecords = await call<{id: string; countryCode: 'FR' | 'IT' | 'DE' | 'OTHER'; vatNumber: string}[]>(
+        'GET',
+        '/api/clients',
+    );
+    const settings = await call<{termsFr: string; termsEn: string}>('GET', '/api/invoices/settings');
+    const quotePlan = [
+        {client: 3, service: 0, quantity: 5, daysAgo: 2, status: 'draft'},
+        {client: 1, service: 1, quantity: 1, daysAgo: 9, status: 'sent'},
+        {client: 2, service: 0, quantity: 12, daysAgo: 45, status: 'sent'},
+        {client: 0, service: 2, quantity: 3, daysAgo: 18, status: 'accepted'},
+        {client: 1, service: 0, quantity: 15, daysAgo: 70, status: 'declined'},
+    ];
+    for (const [i, q] of quotePlan.entries()) {
+        const issued = addDays(today, -q.daysAgo);
+        const issuedOn = iso(issued);
+        const client = clients[q.client];
+        const record = clientRecords.find((c) => c.id === clientIds[q.client])!;
+        const mention = vatMentions(issuedOn)[vatRegime(record)];
+        const english = client.english ?? false;
+        await call('POST', '/api/quotes', {
+            clientId: clientIds[q.client],
+            number: `D${issued.getUTCFullYear()}-${String(i + 1).padStart(3, '0')}`,
+            issuedOn,
+            validUntil: iso(addDays(issued, 30)),
+            english,
+            lines: [{...services[q.service], quantity: q.quantity}],
+            termsFr: withVatMention(quoteTerms(settings.termsFr), mention.fr),
+            termsEn: english ? withVatMention(quoteTerms(settings.termsEn), mention.en) : '',
+            status: q.status,
+        });
     }
 
     // Declarations already due were made on time: only the coming ones are left to do

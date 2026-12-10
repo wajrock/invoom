@@ -11,10 +11,10 @@
 set -euo pipefail
 
 LOCAL_CONTAINER=invoom-db-1
-TABLES=(users workspaces workspace_members recovery_codes settings clients services payments invoice_files deadlines platforms)
+TABLES=(users workspaces workspace_members recovery_codes settings clients services payments invoice_files deadlines quotes)
 # Business tables under FORCE row-level security: lifted during the copy so the owner can insert without
 # being a superuser, then restored, all in the same transaction
-FORCED=(settings clients services payments invoice_files deadlines platforms)
+FORCED=(settings clients services payments invoice_files deadlines quotes)
 
 if ! docker exec "$LOCAL_CONTAINER" pg_isready -q 2>/dev/null; then
     echo "La base locale ne tourne pas : lance Docker puis 'pnpm services'." >&2

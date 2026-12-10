@@ -2,7 +2,7 @@ import {
     lucideBuilding2,
     lucideCalculator,
     lucideCalendarClock,
-    lucideLandmark,
+    lucideFileText,
     lucideLayoutDashboard,
     lucidePackage,
     lucidePercent,
@@ -31,11 +31,11 @@ export const NAV_ICONS = {
     lucideLayoutDashboard,
     lucideReceiptEuro,
     lucideCalendarClock,
+    lucideFileText,
     lucideUsers,
     lucidePackage,
     lucideSlidersHorizontal,
     lucideCalculator,
-    lucideLandmark,
     lucideSettings,
     lucideBuilding2,
     lucidePercent,
@@ -47,24 +47,22 @@ export const NAV_GROUPS: NavGroup[] = [
         items: [{path: '/', label: 'Tableau de bord', short: 'Accueil', icon: 'lucideLayoutDashboard'}],
     },
     {
+        // In the order of the work: the quote, then the invoice and its payment; then the records they reuse
         label: 'Facturation',
         items: [
+            {path: '/devis', label: 'Devis', icon: 'lucideFileText'},
             {path: '/paiements', label: 'Paiements', icon: 'lucideReceiptEuro'},
             {path: '/clients', label: 'Clients', icon: 'lucideUsers'},
             {path: '/prestations', label: 'Prestations', icon: 'lucidePackage'},
         ],
     },
     {
-        // Obligations towards the administrations: what is due, and the sites where it is done
-        label: 'Administratif',
+        // What is owed to URSSAF and the tax office, and what is left after it
+        label: 'Fiscalité',
         items: [
             {path: '/echeances', label: 'Échéances', icon: 'lucideCalendarClock'},
-            {path: '/demarches', label: 'Démarches', icon: 'lucideLandmark'},
+            {path: '/simulateur', label: 'Simulateur', icon: 'lucideCalculator'},
         ],
-    },
-    {
-        label: 'Outils',
-        items: [{path: '/simulateur', label: 'Simulateur', icon: 'lucideCalculator'}],
     },
 ];
 

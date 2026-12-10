@@ -1,0 +1,72 @@
+<hlm-dialog-header>
+    <h2 hlmDialogTitle class="text-xl font-semibold">
+        {{ quote ? 'Modifier le devis ' + quote.number : 'Nouveau devis' }}
+    </h2>
+</hlm-dialog-header>
+
+@if (editor.ready()) {
+    <form
+        id="quote-form"
+        class="-mx-1 grid content-start gap-5 overflow-y-auto overscroll-contain px-1 py-1"
+        (ngSubmit)="save()"
+    >
+        @if (editor.vatMismatch(); as regime) {
+            <app-warning-banner>
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="flex-1"
+                        >La mention TVA ne correspond pas à ce client : attendu «
+                        {{ regimeLabel(regime, form.issuedOn) }} ».</span
+                    >
+                    <button hlmBtn type="button" variant="outline" size="sm" (click)="editor.fixVat()">Corriger</button>
+                </div>
+            </app-warning-banner>
+        }
+        @if (editor.missingCompany().length) {
+            <app-warning-banner>
+                Fiche Entreprise incomplète ({{ editor.missingCompany().join(', ') }}) : ces informations n'apparaîtront
+                pas sur le devis.
+            </app-warning-banner>
+        }
+
+        <app-invoice-header />
+
+        <app-invoice-lines />
+
+        <app-invoice-terms />
+    </form>
+} @else {
+    <hlm-skeleton class="my-5 block h-96 rounded-lg" />
+}
+
+<app-dialog-footer
+    formId="quote-form"
+    [saving]="busy()"
+    [disabled]="!editor.ready()"
+    submitLabel="Enregistrer le devis"
+    (dismiss)="ref.close(undefined)"
+>
+    <div class="flex gap-2 max-sm:*:flex-1 sm:mr-auto">
+        <button
+            hlmBtn
+            type="button"
+            variant="ghost"
+            size="sm"
+            [disabled]="!editor.ready() || busy()"
+            (click)="preview('fr')"
+        >
+            <ng-icon name="lucideEye" /> Aperçu FR
+        </button>
+        @if (form.english) {
+            <button
+                hlmBtn
+                type="button"
+                variant="ghost"
+                size="sm"
+                [disabled]="!editor.ready() || busy()"
+                (click)="preview('en')"
+            >
+                <ng-icon name="lucideEye" /> Aperçu EN
+            </button>
+        }
+    </div>
+</app-dialog-footer>

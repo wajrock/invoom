@@ -1,6 +1,6 @@
 <hlm-dialog-header>
     <h2 hlmDialogTitle class="text-xl font-semibold">
-        {{ stored ? 'Modifier la facture' : 'Ajouter un paiement' }}
+        {{ stored ? 'Modifier la facture' : quote ? 'Facturer le devis ' + quote.number : 'Ajouter un paiement' }}
     </h2>
 </hlm-dialog-header>
 

@@ -3,13 +3,14 @@ import {z} from 'zod';
 import {isoDate} from '../../core/validation.ts';
 import {invoiceLineSchema} from '../invoices/invoice.schema.ts';
 import {expectedIncome, invoicePlan, type PaymentRow} from './mcp.data.ts';
+import {registerQuoteTools} from './mcp.quotes.ts';
 import {registerRecordTools} from './mcp.records.ts';
 import {type ApiCall, destructive, id, patcher, readOnly, text, write} from './mcp.shared.ts';
 
 const INSTRUCTIONS = `Invoom : back-office d'un micro-entrepreneur français (factures, clients, paiements, échéances fiscales).
 - Montants en centimes d'euro (123456 = 1 234,56 €), dates au format AAAA-MM-JJ.
 - Réponds à l'utilisateur en français.
-- Avant de créer une facture, appelle create_invoice sans confirm pour montrer l'aperçu (numéro, client, total), et ne confirme qu'avec l'accord explicite de l'utilisateur : un numéro de facture émis ne se réutilise pas.
+- Avant de créer une facture ou un devis, appelle create_invoice, create_quote ou invoice_quote sans confirm pour montrer l'aperçu (numéro, client, total), et ne confirme qu'avec l'accord explicite de l'utilisateur : un numéro de facture émis ne se réutilise pas.
 - Les suppressions sont définitives : demande confirmation avant.`;
 
 export function createMcpServer(api: ApiCall) {
@@ -38,6 +39,20 @@ export function createMcpServer(api: ApiCall) {
             annotations: readOnly,
         },
         async () => text(await api('GET', '/api/settings/tax')),
+    );
+    server.registerTool(
+        'set_declaration_frequency',
+        {
+            title: 'Fréquence des déclarations URSSAF',
+            description:
+                'Déclaration mensuelle ou trimestrielle. from=next-year : changement demandé à l’URSSAF, effectif au 1er janvier prochain (cas normal). from=now : correction, dès le 1er janvier de cette année. Les échéances générées suivent.',
+            inputSchema: {
+                frequency: z.enum(['monthly', 'quarterly']),
+                from: z.enum(['now', 'next-year']).default('next-year'),
+            },
+            annotations: write,
+        },
+        async (body) => text(await api('PUT', '/api/settings/tax/declaration-frequency', body)),
     );
     server.registerTool(
         'get_overview',
@@ -180,6 +195,7 @@ export function createMcpServer(api: ApiCall) {
             text(await api('DELETE', `/api/payments/${paymentId}`).then(() => ({deleted: paymentId}))),
     );
 
+    registerQuoteTools(server, api);
     registerRecordTools(server, api);
     return server;
 }

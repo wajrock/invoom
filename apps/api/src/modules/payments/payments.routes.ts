@@ -2,12 +2,13 @@ import {eq} from 'drizzle-orm';
 import {Hono} from 'hono';
 import {bodyLimit} from 'hono/body-limit';
 import {HTTPException} from 'hono/http-exception';
-import {invoiceFiles, payments} from '../../db/schema/index.ts';
+import {invoiceFiles, payments, quotes} from '../../db/schema/index.ts';
 import type {Deps} from '../../core/deps.ts';
 import {notFound, parseJson, uuidParam} from '../../core/http.ts';
 import {listPayments, type FileMeta} from './payments.store.ts';
 import {MAX_FILE_BYTES, sniffMime} from './file-type.ts';
 import {paymentSchema, type PaymentData} from './payment.schema.ts';
+import type {StoredQuote} from '../quotes/quote.schema.ts';
 
 function split(body: ReturnType<typeof paymentSchema.parse>) {
     const {issuedOn, paidOn, ...data} = body;
@@ -46,7 +47,19 @@ export const paymentRoutes = (deps: Deps) => {
             return c.json(await getOne(id));
         })
         .delete('/:id', async (c) => {
-            await db.delete(payments).where(eq(payments.id, uuidParam(c)));
+            const id = uuidParam(c);
+            await db.transaction(async (tx) => {
+                await tx.delete(payments).where(eq(payments.id, id));
+                // A quote invoiced by this payment can be invoiced again
+                for (const row of await tx.select({id: quotes.id, data: quotes.data}).from(quotes)) {
+                    const quote = cipher.decryptJson<StoredQuote>(row.data);
+                    if (quote.invoice?.paymentId !== id) continue;
+                    await tx
+                        .update(quotes)
+                        .set({data: cipher.encryptJson({...quote, invoice: null} satisfies StoredQuote)})
+                        .where(eq(quotes.id, row.id));
+                }
+            });
             return c.body(null, 204);
         })
         .post(

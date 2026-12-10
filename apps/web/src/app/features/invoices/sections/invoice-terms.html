@@ -1,3 +1,4 @@
+@let quote = editor.kind === 'quote';
 <section class="grid gap-4 border-t pt-5">
     <div class="flex items-center justify-between gap-4">
         <label hlmLabel for="i-default-terms" class="text-sm font-semibold"
@@ -12,29 +13,31 @@
 
     @if (editor.customTerms()) {
         <div class="grid gap-2">
-            <label hlmLabel for="i-terms-fr">Facture française</label>
+            <label hlmLabel for="i-terms-fr">{{ quote ? 'Devis français' : 'Facture française' }}</label>
             <textarea hlmTextarea id="i-terms-fr" name="termsFr" rows="5" [(ngModel)]="form.termsFr"></textarea>
         </div>
         @if (form.english) {
             <div class="grid gap-2">
-                <label hlmLabel for="i-terms-en">Facture anglaise</label>
+                <label hlmLabel for="i-terms-en">{{ quote ? 'Devis anglais' : 'Facture anglaise' }}</label>
                 <textarea hlmTextarea id="i-terms-en" name="termsEn" rows="5" [(ngModel)]="form.termsEn"></textarea>
             </div>
         }
     }
 
-    <div class="flex items-center justify-between gap-4">
-        <label hlmLabel for="i-defaults">
-            {{
-                editor.customTerms()
-                    ? 'Garder ces mentions et ce délai de paiement pour les prochaines factures'
-                    : 'Garder ce délai de paiement pour les prochaines factures'
-            }}
-        </label>
-        <hlm-switch
-            inputId="i-defaults"
-            [checked]="editor.saveDefaults()"
-            (checkedChange)="editor.saveDefaults.set($event)"
-        />
-    </div>
+    @if (!quote) {
+        <div class="flex items-center justify-between gap-4">
+            <label hlmLabel for="i-defaults">
+                {{
+                    editor.customTerms()
+                        ? 'Garder ces mentions et ce délai de paiement pour les prochaines factures'
+                        : 'Garder ce délai de paiement pour les prochaines factures'
+                }}
+            </label>
+            <hlm-switch
+                inputId="i-defaults"
+                [checked]="editor.saveDefaults()"
+                (checkedChange)="editor.saveDefaults.set($event)"
+            />
+        </div>
+    }
 </section>

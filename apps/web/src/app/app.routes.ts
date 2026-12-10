@@ -42,6 +42,11 @@ export const routes: Routes = [
                 loadComponent: () => import('./features/payments/payments.page').then((m) => m.PaymentsPage),
             },
             {
+                path: 'devis',
+                title: navLabel('/devis'),
+                loadComponent: () => import('./features/quotes/quotes.page').then((m) => m.QuotesPage),
+            },
+            {
                 path: 'clients',
                 title: navLabel('/clients'),
                 loadComponent: () => import('./features/clients/clients.page').then((m) => m.ClientsPage),
@@ -60,11 +65,6 @@ export const routes: Routes = [
                 path: 'simulateur',
                 title: navLabel('/simulateur'),
                 loadComponent: () => import('./features/simulator/simulator.page').then((m) => m.SimulatorPage),
-            },
-            {
-                path: 'demarches',
-                title: navLabel('/demarches'),
-                loadComponent: () => import('./features/platforms/platforms.page').then((m) => m.PlatformsPage),
             },
             {
                 path: 'parametres',
@@ -100,7 +100,6 @@ export const routes: Routes = [
                 ],
             },
             // Former addresses, kept for bookmarks and links already sent
-            {path: 'plateformes', redirectTo: 'demarches'},
             {path: 'entreprise', redirectTo: 'parametres/entreprise'},
             {path: 'securite', redirectTo: 'parametres/securite'},
         ],

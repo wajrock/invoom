@@ -38,6 +38,8 @@ export interface GenerateInvoice {
     invoice: InvoiceInput;
     /** Amount in euro cents when the invoice uses another currency */
     eurAmount: number | null;
+    /** Quote being invoiced: marked accepted and linked to the invoice */
+    quoteId?: string | null;
 }
 
 export interface InvoiceSettings {

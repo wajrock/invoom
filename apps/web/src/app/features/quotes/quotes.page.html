@@ -1,0 +1,129 @@
+<app-page-header heading="Devis" subtitle="Tes propositions, de l’envoi à la facture">
+    @if (quotes()?.length !== 0) {
+        <button hlmBtn class="fab" (click)="edit()" aria-label="Nouveau devis">
+            <ng-icon name="lucidePlus" /><span class="fab-label">Nouveau devis</span>
+        </button>
+    }
+</app-page-header>
+
+@if (quotes(); as list) {
+    @if (list.length === 0) {
+        <app-empty-state
+            illustration="invoices"
+            message="Aucun devis"
+            description="Prépare un devis avec tes prestations : une fois accepté, il devient une facture en un clic."
+        >
+            <button hlmBtn size="sm" (click)="edit()"><ng-icon name="lucidePlus" /> Nouveau devis</button>
+        </app-empty-state>
+    } @else {
+        <!-- Board: from 2xl, where four columns stay readable next to the sidebar -->
+        <div cdkDropListGroup class="hidden items-start gap-4 2xl:grid 2xl:grid-cols-4">
+            @for (col of columns(); track col.status) {
+                <section class="bg-muted/40 grid gap-2 rounded-xl p-2" [attr.aria-labelledby]="'quotes-' + col.status">
+                    <header class="flex items-baseline justify-between gap-2 px-1">
+                        <h2 class="text-sm font-semibold" [id]="'quotes-' + col.status">
+                            {{ col.label }}
+                            <span class="text-muted-foreground font-normal tabular-nums">{{ col.items.length }}</span>
+                        </h2>
+                        @if (col.items.length && col.allEur) {
+                            <span class="text-muted-foreground text-xs tabular-nums">{{ col.eurTotal | eur }}</span>
+                        }
+                    </header>
+                    <ul
+                        cdkDropList
+                        class="grid min-h-16 content-start gap-2"
+                        [cdkDropListData]="col.status"
+                        (cdkDropListDropped)="drop($event)"
+                    >
+                        @for (q of col.items; track q.id) {
+                            <li
+                                cdkDrag
+                                class="bg-card hover:border-primary/40 cursor-pointer rounded-xl border p-3 transition-colors"
+                                tabindex="0"
+                                [cdkDragData]="q"
+                                (click)="detail(q)"
+                                (keydown.enter)="detail(q)"
+                            >
+                                <ng-container *ngTemplateOutlet="card; context: {$implicit: q, board: true}" />
+                            </li>
+                        } @empty {
+                            <li
+                                class="text-muted-foreground rounded-xl border border-dashed px-3 py-5 text-center text-xs"
+                            >
+                                Aucun devis
+                            </li>
+                        }
+                    </ul>
+                </section>
+            }
+        </div>
+
+        <!-- List below 2xl, filtered by status -->
+        <div class="2xl:hidden">
+            <div
+                class="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:px-0"
+                role="group"
+                aria-label="Filtrer par statut"
+            >
+                @for (f of filters(); track f.value) {
+                    <button
+                        type="button"
+                        class="shrink-0 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors"
+                        [class]="
+                            filter() === f.value
+                                ? 'bg-primary text-primary-foreground border-primary'
+                                : 'bg-card text-muted-foreground hover:text-foreground'
+                        "
+                        [attr.aria-pressed]="filter() === f.value"
+                        (click)="filter.set(f.value)"
+                    >
+                        {{ f.label }} <span class="tabular-nums opacity-70">{{ f.count }}</span>
+                    </button>
+                }
+            </div>
+            <ul class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                @for (q of listed(); track q.id) {
+                    <li
+                        class="bg-card hover:border-primary/40 cursor-pointer rounded-xl border p-3 transition-colors"
+                        tabindex="0"
+                        (click)="detail(q)"
+                        (keydown.enter)="detail(q)"
+                    >
+                        <ng-container *ngTemplateOutlet="card; context: {$implicit: q, board: false}" />
+                    </li>
+                } @empty {
+                    <li
+                        class="text-muted-foreground rounded-xl border border-dashed px-3 py-8 text-center text-sm sm:col-span-full"
+                    >
+                        Aucun devis avec ce statut.
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+} @else if (error()) {
+    <p class="text-destructive text-sm">{{ error() }}</p>
+} @else {
+    <hlm-skeleton class="block h-64 rounded-xl" />
+}
+
+<!-- On the board the column gives the status: only expiry and invoicing are flagged -->
+<ng-template #card let-q let-board="board">
+    <div class="flex items-start justify-between gap-2">
+        <p class="min-w-0 truncate font-medium">{{ q.client.name }}</p>
+        <p class="shrink-0 text-sm font-medium tabular-nums">{{ total(q) | money: q.currency }}</p>
+    </div>
+    <p class="text-muted-foreground mt-0.5 truncate text-xs">{{ q.number }} · {{ q.lines[0].label }}</p>
+    <div class="mt-2 flex items-center justify-between gap-2">
+        <span class="text-muted-foreground text-xs">
+            {{
+                q.status === 'sent' || q.status === 'draft'
+                    ? 'Jusqu’au ' + (q.validUntil | frDate: 'short')
+                    : 'Émis le ' + (q.issuedOn | frDate: 'short')
+            }}
+        </span>
+        @if (!board || q.expired || q.invoice) {
+            <app-quote-status-badge [quote]="q" />
+        }
+    </div>
+</ng-template>

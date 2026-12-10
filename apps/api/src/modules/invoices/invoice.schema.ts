@@ -22,20 +22,23 @@ export const invoiceSettingsSchema = z.object({
 });
 export type InvoiceSettings = z.infer<typeof invoiceSettingsSchema>;
 
+/** Invoice or quote number, also used in PDF file names. */
+export const documentNumber = z
+    .string()
+    .trim()
+    .min(1)
+    .max(40)
+    .regex(
+        /^#?[A-Za-z0-9](?:[A-Za-z0-9_\-/.]*[A-Za-z0-9])?$/,
+        'Lettres, chiffres et séparateurs - / . _ (commence et finit par une lettre ou un chiffre)',
+    )
+    .refine((n) => !/[-/._]{2}/.test(n), 'Séparateurs consécutifs interdits');
+
 /** One input, rendered in French (always) and English (optional). */
 export const invoiceSchema = z
     .object({
         clientId: z.uuid(),
-        number: z
-            .string()
-            .trim()
-            .min(1)
-            .max(40)
-            .regex(
-                /^#?[A-Za-z0-9](?:[A-Za-z0-9_\-/.]*[A-Za-z0-9])?$/,
-                'Lettres, chiffres et séparateurs - / . _ (commence et finit par une lettre ou un chiffre)',
-            )
-            .refine((n) => !/[-/._]{2}/.test(n), 'Séparateurs consécutifs interdits'),
+        number: documentNumber,
         issuedOn: isoDate,
         dueOn: isoDate,
         periodFrom: isoDate.nullable().default(null),

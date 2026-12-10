@@ -61,6 +61,7 @@ export class InvoiceDialog {
 
     protected readonly form = this.editor.form;
     protected readonly stored = this.ctx.payment?.invoice ?? null;
+    protected readonly quote = this.ctx.quote ?? null;
     protected readonly busy = signal(false);
     protected readonly regimeLabel = vatRegimeLabel;
     private readonly guard = guardUnsavedChanges<boolean>(() => ({
@@ -83,7 +84,7 @@ export class InvoiceDialog {
 
     /** Shows the first validation error, if any */
     private request(): GenerateInvoice | null {
-        const res = buildRequest(this.form, this.editor.lines(), this.ctx.payment?.id ?? null);
+        const res = buildRequest(this.form, this.editor.lines(), this.ctx.payment?.id ?? null, this.quote?.id ?? null);
         if (typeof res === 'string') {
             toast.error(res);
             return null;

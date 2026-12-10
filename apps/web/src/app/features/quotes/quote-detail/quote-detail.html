@@ -1,0 +1,95 @@
+@let q = quote();
+<hlm-dialog-header>
+    <div class="flex items-center gap-3">
+        <app-avatar size="md" [name]="q.client.name" />
+        <div class="min-w-0">
+            <h2 hlmDialogTitle class="truncate text-xl leading-6 font-semibold">{{ q.client.name }}</h2>
+            <p class="text-muted-foreground truncate text-[13px] leading-4">Devis {{ q.number }}</p>
+        </div>
+    </div>
+</hlm-dialog-header>
+
+<div class="-mx-1 grid content-start gap-6 overflow-y-auto overscroll-contain px-1 py-5">
+    <div class="flex items-center justify-between gap-3">
+        <div class="grid gap-1">
+            <p class="font-display text-primary text-3xl font-semibold tabular-nums">
+                {{ total() | money: q.currency }}
+            </p>
+            <p class="text-muted-foreground text-xs">Total HT</p>
+        </div>
+        <app-quote-status-badge [quote]="q" />
+    </div>
+
+    <section class="grid gap-2">
+        <h3 class="text-sm font-semibold" id="quote-status-label">Statut</h3>
+        <app-segmented-control
+            aria-labelledby="quote-status-label"
+            [options]="statusOptions"
+            [value]="q.status"
+            (valueChange)="setStatus($event)"
+        />
+        @if (q.expired) {
+            <p class="text-muted-foreground text-xs">
+                Validité dépassée depuis le {{ q.validUntil | frDate }} : relance le client ou classe le devis.
+            </p>
+        }
+    </section>
+
+    <dl class="divide-y rounded-xl border text-sm">
+        <div class="flex items-center justify-between gap-4 px-3.5 py-2.5">
+            <dt class="text-muted-foreground shrink-0">Émis le</dt>
+            <dd class="text-right font-medium">{{ q.issuedOn | frDate }}</dd>
+        </div>
+        <div class="flex items-center justify-between gap-4 px-3.5 py-2.5">
+            <dt class="text-muted-foreground shrink-0">Valable jusqu’au</dt>
+            <dd class="text-right font-medium">{{ q.validUntil | frDate }}</dd>
+        </div>
+        <div class="flex items-center justify-between gap-4 px-3.5 py-2.5">
+            <dt class="text-muted-foreground shrink-0">Langue</dt>
+            <dd class="text-right font-medium">{{ q.english ? 'Français + anglais' : 'Français' }}</dd>
+        </div>
+        @if (q.invoice) {
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5">
+                <dt class="text-muted-foreground shrink-0">Facture</dt>
+                <dd class="text-right font-medium">N° {{ q.invoice.number }}</dd>
+            </div>
+        }
+    </dl>
+
+    <section class="grid gap-2">
+        <h3 class="text-sm font-semibold">Prestations</h3>
+        <ul class="divide-y rounded-xl border">
+            @for (l of q.lines; track $index) {
+                <li class="flex items-center justify-between gap-3 px-3.5 py-2.5">
+                    <div class="min-w-0">
+                        <p class="truncate text-sm font-medium">{{ l.label }}</p>
+                        <p class="text-muted-foreground truncate text-xs tabular-nums">
+                            {{ l.quantity }}{{ l.unit ? ' ' + l.unit : '' }} × {{ l.unitPrice | money: q.currency }}
+                        </p>
+                    </div>
+                    <p class="shrink-0 text-sm font-medium tabular-nums">
+                        {{ lineTotal(l) | money: q.currency }}
+                    </p>
+                </li>
+            }
+        </ul>
+    </section>
+
+    <div class="flex flex-wrap gap-2">
+        <button hlmBtn variant="outline" size="sm" (click)="openPdf('fr')">
+            <ng-icon name="lucideFileText" /> PDF français
+        </button>
+        @if (q.english) {
+            <button hlmBtn variant="outline" size="sm" (click)="openPdf('en')">
+                <ng-icon name="lucideFileText" /> PDF anglais
+            </button>
+        }
+    </div>
+</div>
+
+<app-detail-footer (remove)="close('delete')">
+    <button hlmBtn variant="outline" (click)="close('edit')"><ng-icon name="lucidePencil" /> Modifier</button>
+    @if (!q.invoice && q.status !== 'declined') {
+        <button hlmBtn (click)="close('invoice')"><ng-icon name="lucideFileCheck" /> Facturer</button>
+    }
+</app-detail-footer>

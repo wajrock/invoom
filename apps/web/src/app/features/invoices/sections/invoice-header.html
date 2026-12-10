@@ -1,3 +1,4 @@
+@let quote = editor.kind === 'quote';
 <section class="grid gap-4">
     <div class="grid gap-2">
         <label hlmLabel for="i-client">Client</label>
@@ -27,16 +28,16 @@
     </div>
 
     <div class="flex items-center justify-between gap-4">
-        <label hlmLabel for="i-english">Facture aussi en anglais</label>
+        <label hlmLabel for="i-english">{{ quote ? 'Devis' : 'Facture' }} aussi en anglais</label>
         <hlm-switch inputId="i-english" [checked]="form.english" (checkedChange)="form.english = $event" />
     </div>
 </section>
 
 <section class="grid gap-4 border-t pt-5">
-    <h3 class="text-sm font-semibold">Facture</h3>
+    <h3 class="text-sm font-semibold">{{ quote ? 'Devis' : 'Facture' }}</h3>
     <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <div class="col-span-2 grid gap-2 sm:col-span-1">
-            <label hlmLabel for="i-number">N° de facture</label>
+            <label hlmLabel for="i-number">N° de {{ quote ? 'devis' : 'facture' }}</label>
             <input
                 hlmInput
                 id="i-number"
@@ -47,7 +48,7 @@
             />
         </div>
         <div class="grid gap-2">
-            <label hlmLabel for="i-issued">Émise le</label>
+            <label hlmLabel for="i-issued">{{ quote ? 'Émis le' : 'Émise le' }}</label>
             <app-date-input
                 inputId="i-issued"
                 name="issuedOn"
@@ -57,7 +58,7 @@
             />
         </div>
         <div class="grid gap-2">
-            <label hlmLabel for="i-due">Paiement</label>
+            <label hlmLabel for="i-due">{{ quote ? 'Validité' : 'Paiement' }}</label>
             <select
                 class="select-native"
                 id="i-due"
@@ -66,13 +67,13 @@
                 (ngModelChange)="editor.setPaymentDays($event)"
             >
                 @for (d of editor.paymentDayOptions(); track d) {
-                    <option [ngValue]="d">{{ d === 0 ? 'À réception' : d + ' jours' }}</option>
+                    <option [ngValue]="d">{{ d === 0 && !quote ? 'À réception' : d + ' jours' }}</option>
                 }
             </select>
         </div>
         @if (form.dueOn) {
             <p class="text-muted-foreground col-span-2 -mt-1 text-xs sm:col-span-3">
-                À régler au plus tard le {{ form.dueOn | frDate }}.
+                {{ quote ? 'Valable jusqu’au' : 'À régler au plus tard le' }} {{ form.dueOn | frDate }}.
             </p>
         }
     </div>

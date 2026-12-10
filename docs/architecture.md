@@ -29,7 +29,7 @@ scripts/access-link.ts  admin tool: one-time access link for an account
 drizzle/                SQL migrations (generated, then hand-edited for RLS)
 ```
 
-Modules: `agents` (OAuth for MCP clients and the MCP server), `auth`, `clients`, `company`, `dashboard`, `deadlines`, `fiscal` (pure tax rules), `invoices` (numbering, totals, PDF), `payments` (and uploaded files), `platforms`, `services`, `settings`, `simulator` (net after charges, or amount to invoice for a target net).
+Modules: `agents` (OAuth for MCP clients and the MCP server), `auth`, `clients`, `company`, `dashboard`, `deadlines`, `fiscal` (pure tax rules), `invoices` (numbering, totals, PDF), `payments` (and uploaded files), `quotes` (status, PDF on demand, invoiced in one step), `services`, `settings`, `simulator` (net after charges, or amount to invoice for a target net).
 
 ### Request lifecycle
 
@@ -72,11 +72,12 @@ AI agents such as Claude reach the workspace through the MCP server at `/mcp` (S
 - **OAuth 2.1**, as the MCP authorization spec expects: discovery (`/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`), dynamic client registration (`/oauth/register`, HTTPS or localhost redirect addresses, capped per hour), authorization code with PKCE S256 (`/oauth/authorize` → consent page `/autoriser` in the web app, signed in with a passkey), token endpoint (`/oauth/token`).
 - **Tokens**: access tokens last 1 h; the connection (`agent_connections`) lasts until the user revokes it in Paramètres › Sécurité. Its refresh token rotates on every use; replaying an old one revokes the connection. Codes and tokens are stored as SHA-256.
 - **Scope**: an agent token only opens `/mcp`. Each tool calls the business API in-process (`app.request`) with the agent identity in the request env, which `requireAuth` accepts in place of a session; no outside request can set it, and the account routes (`/api/auth/*`: passkeys, recovery codes, connections) stay session-only.
-- **Tools** (`mcp.tools.ts`, `mcp.records.ts`): company and tax settings, yearly overview, expected income, simulator, payments and invoices, clients, services and deadlines. Amounts are cents. `create_invoice` returns a preview unless `confirm` is set, with the number, delay and VAT mention the web form would use.
+- **Tools** (`mcp.tools.ts`, `mcp.quotes.ts`, `mcp.records.ts`): company and tax settings, yearly overview, expected income, simulator, payments and invoices, quotes, clients, services and deadlines. Amounts are cents. `create_invoice`, `create_quote` and `invoice_quote` return a preview unless `confirm` is set, with the number, delay and VAT mention the web form would use.
 
 ### Invoices and tax rules
 
 - `modules/invoices`: chronological numbering (`YYYY-NNN`, serialized with an advisory lock), totals, French and optional English PDF (pdfkit, embedded Geist font). Issued invoices keep a frozen copy of the client.
+- `modules/quotes`: own numbering (`DYYYY-NNN`), status (draft, sent, accepted, declined; "expired" is computed from the validity date), PDF rendered on demand with the invoice layout plus an acceptance box. Invoicing a quote links the invoice to it and marks it accepted.
 - `modules/fiscal`: French micro-entrepreneur rules. Rates are dated periods; each payment uses the period in force when it was received. Generates URSSAF, CFE and income tax deadlines, moved to the next business day.
 
 ## Web (`apps/web/src/app`)
@@ -86,12 +87,12 @@ core/        app-wide services: auth (service, guards, interceptor), navigation,
 shared/      reusable UI components, pipes and utilities
 layout/      application shell: sidebar (desktop), tab bar and "Plus" sheet (mobile)
 features/    one folder per domain (auth, dashboard, payments, invoices, clients, services,
-             deadlines, simulator, platforms, company, settings) with pages, dialogs and data access
+             quotes, deadlines, simulator, company, settings) with pages, dialogs and data access
 ```
 
 - `libs/ui` contains the vendored spartan-ng "helm" components (imported as `@spartan-ng/helm/*`).
 - Routes are lazy-loaded per feature (`app.routes.ts`).
-- The menu is defined once in `layout/nav.ts`: titled sections (Activité, Facturation, Outils), and Paramètres with its own tabs (Entreprise, Fiscalité, Sécurité under `/parametres/*`). Menu labels are reused as tab titles.
+- The menu is defined once in `layout/nav.ts`: titled sections (Facturation, Fiscalité), and Paramètres with its own tabs (Entreprise, Fiscalité, Sécurité under `/parametres/*`). Menu labels are reused as tab titles.
 - On screens under 640 px, dialogs become bottom sheets and primary actions become floating buttons.
 
 ## Conventions

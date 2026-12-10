@@ -7,13 +7,18 @@ import {CompanyApi} from '../company/company.api';
 import type {Payment} from '../payments/payment.models';
 import type {Service} from '../services/service.models';
 import {ServicesApi} from '../services/services.api';
+import type {Quote} from '../quotes/quote.models';
+import {quoteForm} from '../quotes/quote-form';
+import {QuotesApi} from '../quotes/quotes.api';
 import {
     lastInvoiceOf,
     missingCompanyFields,
     nextDefaults,
     paymentDayOptions,
     paymentPrefill,
+    quoteTerms,
     servicesForClient,
+    validityDayOptions,
     storedInvoiceForm,
     withClientVat,
     type Terms,
@@ -30,18 +35,36 @@ export interface InvoiceDialogContext {
     clients: Client[];
     /** All payments: used to copy the lines of the client's last invoice */
     payments: Payment[];
+    /** Quote being invoiced: its client, lines and currency are taken over */
+    quote?: Quote;
 }
+
+export interface QuoteDialogContext {
+    /** Quote being edited (a new one otherwise) */
+    quote?: Quote;
+    clientId?: string;
+    clients: Client[];
+    payments: Payment[];
+}
+
+/** Default quote validity, in days */
+const QUOTE_VALIDITY_DAYS = 30;
 
 const byLabel = (a: {label: string}, b: {label: string}) => a.label.localeCompare(b.label, 'fr');
 
-/** State of the invoice being edited, shared by the dialog sections. */
+/**
+ * State of the invoice being edited, shared by the dialog sections. A quote is edited the same way: its due date is
+ * the validity date.
+ */
 @Injectable()
 export class InvoiceEditor {
     private readonly invoicesApi = inject(InvoicesApi);
+    private readonly quotesApi = inject(QuotesApi);
     private readonly companyApi = inject(CompanyApi);
     private readonly servicesApi = inject(ServicesApi);
 
-    private ctx!: InvoiceDialogContext;
+    private ctx!: InvoiceDialogContext | QuoteDialogContext;
+    kind: 'invoice' | 'quote' = 'invoice';
     /** Invoice already generated for the payment */
     stored: StoredInvoice | null = null;
 
@@ -80,9 +103,8 @@ export class InvoiceEditor {
     paymentDays = 7;
     private settings: InvoiceSettings = {paymentDays: 7, termsFr: '', termsEn: ''};
 
-    async init(ctx: InvoiceDialogContext) {
+    private async load(ctx: InvoiceDialogContext | QuoteDialogContext) {
         this.ctx = ctx;
-        this.stored = ctx.payment?.invoice ?? null;
         this.clients.set(ctx.clients);
         const [settings, company, services] = await Promise.all([
             this.invoicesApi.settings(),
@@ -93,6 +115,33 @@ export class InvoiceEditor {
         this.settings = settings;
         this.missingCompany.set(missingCompanyFields(company));
         this.companyVat.set(company.fields.find((f) => f.id === 'vat')?.value.trim() ?? '');
+    }
+
+    async initQuote(ctx: QuoteDialogContext) {
+        this.kind = 'quote';
+        await this.load(ctx);
+        const q = ctx.quote;
+        if (q) {
+            Object.assign(this.form, quoteForm(q));
+            this.lines.set(q.lines.map(lineToForm));
+            this.numberTouched = true;
+            this.paymentDays = Math.max(0, daysBetween(q.issuedOn, q.validUntil));
+            const d = this.defaultTerms();
+            this.customTerms.set(q.termsFr !== d.fr || (q.english && q.termsEn !== d.en));
+        } else {
+            this.setCustomTerms(false);
+            const client = ctx.clientId && this.clients().find((c) => c.id === ctx.clientId);
+            if (client) this.applyClient(client);
+            this.setPaymentDays(QUOTE_VALIDITY_DAYS);
+            await this.suggestNumber();
+        }
+        this.ready.set(true);
+    }
+
+    async init(ctx: InvoiceDialogContext) {
+        await this.load(ctx);
+        this.stored = ctx.payment?.invoice ?? null;
+        const settings = this.settings;
 
         const s = this.stored;
         const p = ctx.payment;
@@ -108,6 +157,7 @@ export class InvoiceEditor {
             this.form.termsFr = settings.termsFr;
             this.form.termsEn = settings.termsEn;
             if (p) this.prefillFromPayment(p);
+            else if (ctx.quote) this.prefillFromQuote(ctx.quote);
             else if (ctx.clientId) {
                 const client = this.clients().find((c) => c.id === ctx.clientId);
                 if (client) this.applyClient(client);
@@ -128,6 +178,15 @@ export class InvoiceEditor {
         Object.assign(this.form, prefill.form);
         this.lines.set([prefill.line]);
         this.numberTouched = !!p.invoiceNumber;
+    }
+
+    /** Accepted quote: same client, lines, currency and period; the invoice terms replace the quote's */
+    private prefillFromQuote(q: Quote) {
+        const client = this.clients().find((c) => c.id === q.clientId);
+        if (client) this.applyClient(client);
+        const {periodFrom, periodTo, currency, vatRate, english} = quoteForm(q);
+        Object.assign(this.form, {periodFrom, periodTo, currency, vatRate, english});
+        this.lines.set(q.lines.map(lineToForm));
     }
 
     /** Invoice client: address book entry, or the copy frozen in an issued invoice */
@@ -166,7 +225,8 @@ export class InvoiceEditor {
 
     /** Settings terms, with the VAT mention of the current client */
     private defaultTerms(): Terms {
-        const terms = {fr: this.settings.termsFr, en: this.settings.termsEn};
+        const base = {fr: this.settings.termsFr, en: this.settings.termsEn};
+        const terms = this.kind === 'quote' ? quoteTerms(base) : base;
         const client = this.currentClient();
         return client ? withClientVat(terms, client, this.form.issuedOn) : terms;
     }
@@ -193,7 +253,8 @@ export class InvoiceEditor {
     }
 
     private async suggestNumber() {
-        const {number} = await this.invoicesApi.nextNumber(Number(this.form.issuedOn.slice(0, 4)));
+        const api = this.kind === 'quote' ? this.quotesApi : this.invoicesApi;
+        const {number} = await api.nextNumber(Number(this.form.issuedOn.slice(0, 4)));
         this.form.number = number;
     }
 
@@ -233,7 +294,7 @@ export class InvoiceEditor {
     }
 
     paymentDayOptions(): number[] {
-        return paymentDayOptions(this.paymentDays);
+        return this.kind === 'quote' ? validityDayOptions(this.paymentDays) : paymentDayOptions(this.paymentDays);
     }
 
     async setIssuedOn(iso: string) {

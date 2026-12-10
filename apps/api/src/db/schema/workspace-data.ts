@@ -1,5 +1,5 @@
 import {sql} from 'drizzle-orm';
-import {date, index, integer, pgTable, primaryKey, text, timestamp, unique, uuid} from 'drizzle-orm/pg-core';
+import {date, index, pgTable, primaryKey, text, timestamp, unique, uuid} from 'drizzle-orm/pg-core';
 import {workspaces} from './accounts.ts';
 import {bytea} from './columns.ts';
 
@@ -24,14 +24,6 @@ export const settings = pgTable(
     },
     (t) => [primaryKey({columns: [t.workspaceId, t.key]})],
 );
-
-export const platforms = pgTable('platforms', {
-    id: uuid('id').primaryKey().defaultRandom(),
-    workspaceId: workspaceId(),
-    position: integer('position').notNull().default(0),
-    data: bytea('data').notNull(),
-    createdAt: timestamp('created_at', {withTimezone: true}).notNull().defaultNow(),
-});
 
 export const clients = pgTable('clients', {
     id: uuid('id').primaryKey().defaultRandom(),
@@ -91,13 +83,27 @@ export const deadlines = pgTable(
     (t) => [unique('deadlines_workspace_auto_key').on(t.workspaceId, t.autoKey)],
 );
 
+/** Quotes; the status lives in the encrypted payload, only the dates stay in clear for sorting. */
+export const quotes = pgTable(
+    'quotes',
+    {
+        id: uuid('id').primaryKey().defaultRandom(),
+        workspaceId: workspaceId(),
+        issuedOn: date('issued_on').notNull(),
+        validUntil: date('valid_until').notNull(),
+        data: bytea('data').notNull(),
+        createdAt: timestamp('created_at', {withTimezone: true}).notNull().defaultNow(),
+    },
+    (t) => [index('quotes_workspace_idx').on(t.workspaceId)],
+);
+
 /** Tables protected by row-level security; the restricted app role is granted access to these only. */
 export const WORKSPACE_TABLES = [
     'settings',
-    'platforms',
     'clients',
     'services',
     'payments',
     'invoice_files',
     'deadlines',
+    'quotes',
 ] as const;

@@ -40,7 +40,7 @@ function parseQty(v: string): number | null {
 }
 
 /** VAT rate as a fraction; blank means 0 */
-function parseVatRate(v: string): number | null {
+export function parseVatRate(v: string): number | null {
     return v.replace(/[\s%]/g, '') === '' ? 0 : parsePercent(v, 2);
 }
 
@@ -85,20 +85,8 @@ export function invoiceTotals(lines: LineForm[], vatRate: string) {
     return {ht, vat, ttc: ht + vat};
 }
 
-/** Builds the API request, or returns the first validation error. */
-export function buildRequest(
-    f: InvoiceForm,
-    lineForms: LineForm[],
-    paymentId: string | null,
-): GenerateInvoice | string {
-    if (!f.clientId) return 'Choisis un client';
-    if (!f.number.trim()) return 'Numéro de facture requis';
-    if (!f.issuedOn || !f.dueOn) return 'Dates de facture et d’échéance requises';
-    if (f.dueOn < f.issuedOn) return 'L’échéance précède la date de facture';
-    if (f.periodFrom && f.periodTo && f.periodFrom > f.periodTo) return 'Période de prestation invalide';
-    const vatRate = parseVatRate(f.vatRate);
-    if (vatRate === null) return 'Taux de TVA invalide';
-
+/** Typed lines, or the first error */
+export function parseLines(lineForms: LineForm[]): InvoiceLine[] | string {
     if (!lineForms.length) return 'Ajoute au moins une prestation';
     const lines: InvoiceLine[] = [];
     for (const [i, l] of lineForms.entries()) {
@@ -118,6 +106,25 @@ export function buildRequest(
             unitPrice,
         });
     }
+    return lines;
+}
+
+/** Builds the API request, or returns the first validation error. */
+export function buildRequest(
+    f: InvoiceForm,
+    lineForms: LineForm[],
+    paymentId: string | null,
+    quoteId: string | null = null,
+): GenerateInvoice | string {
+    if (!f.clientId) return 'Choisis un client';
+    if (!f.number.trim()) return 'Numéro de facture requis';
+    if (!f.issuedOn || !f.dueOn) return 'Dates de facture et d’échéance requises';
+    if (f.dueOn < f.issuedOn) return 'L’échéance précède la date de facture';
+    if (f.periodFrom && f.periodTo && f.periodFrom > f.periodTo) return 'Période de prestation invalide';
+    const vatRate = parseVatRate(f.vatRate);
+    if (vatRate === null) return 'Taux de TVA invalide';
+    const lines = parseLines(lineForms);
+    if (typeof lines === 'string') return lines;
 
     let eurAmount: number | null = null;
     if (f.currency !== 'EUR') {
@@ -128,6 +135,7 @@ export function buildRequest(
     return {
         paymentId,
         eurAmount,
+        quoteId,
         invoice: {
             clientId: f.clientId,
             number: f.number.trim(),

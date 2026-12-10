@@ -12,10 +12,14 @@ export interface RenderInput {
     client: Client;
     company: Company;
     lang: InvoiceLang;
+    /** A quote has the invoice layout: validity date instead of due date, no bank details, an acceptance box */
+    kind?: 'invoice' | 'quote';
 }
 
-export function renderInvoicePdf({invoice, client, company, lang}: RenderInput): Promise<Buffer> {
+export function renderInvoicePdf({invoice, client, company, lang, kind = 'invoice'}: RenderInput): Promise<Buffer> {
     const t = LABELS[lang];
+    const quote = kind === 'quote';
+    const title = quote ? t.quote : t.title;
     const f = formatters(lang, invoice.currency);
     const field = (id: string) => company.fields.find((x) => x.id === id)?.value.trim() ?? '';
     const totals = invoiceTotals(invoice);
@@ -26,9 +30,9 @@ export function renderInvoicePdf({invoice, client, company, lang}: RenderInput):
         margin: 0,
         bufferPages: true,
         info: {
-            Title: safe(`${t.title} ${invoice.number}`),
+            Title: safe(`${title} ${invoice.number}`),
             Author: safe(sellerName),
-            Subject: safe(`${t.title} ${invoice.number} – ${client.name}`),
+            Subject: safe(`${title} ${invoice.number} – ${client.name}`),
         },
     });
     const chunks: Buffer[] = [];
@@ -146,12 +150,13 @@ export function renderInvoicePdf({invoice, client, company, lang}: RenderInput):
     };
     // ── Title and dates
     font('bold', 22, COLORS.accent);
-    text(`${t.title} #${invoice.number.replace(/^#/, '')}`, M, y, {
+    text(`${title} #${invoice.number.replace(/^#/, '')}`, M, y, {
         lineBreak: false,
     });
     y += 32;
     font(false, 9.5, COLORS.muted);
-    text(`${t.issuedOn} ${f.date(invoice.issuedOn)}   ·   ${t.dueOn} ${f.date(invoice.dueOn)}`, M, y);
+    const [issuedLabel, dueLabel] = quote ? [t.quoteIssuedOn, t.validUntil] : [t.issuedOn, t.dueOn];
+    text(`${issuedLabel} ${f.date(invoice.issuedOn)}   ·   ${dueLabel} ${f.date(invoice.dueOn)}`, M, y);
     y += 15;
     const period =
         invoice.periodFrom && invoice.periodTo
@@ -275,7 +280,8 @@ export function renderInvoicePdf({invoice, client, company, lang}: RenderInput):
             [t.currency, invoice.currency],
         ] as [string, string][]
     ).filter(([, v]) => v);
-    const hasBank = !!field('iban');
+    // Bank details are for paying: they come with the invoice, not the quote
+    const hasBank = !quote && !!field('iban');
     const bankLabelW = 68;
     font(false, 9.5);
     const bankValueW = bankW - 2 * cellPad - bankLabelW;
@@ -338,6 +344,22 @@ export function renderInvoicePdf({invoice, client, company, lang}: RenderInput):
             text(p, M + cellPad, py, {width: termsW, lineGap: 1.5});
             py += height(p, termsW, {lineGap: 1.5}) + 3;
         }
+        y = py + 18;
+    }
+
+    // ── Acceptance: the signed quote is the client's commitment
+    if (quote) {
+        const boxW = bankW;
+        font(false, 8.5);
+        const hintH = height(t.acceptanceHint, boxW - 2 * cellPad);
+        const boxH = 70;
+        ensure(bodyTop + hintH + 8 + boxH);
+        drawBand(t.acceptance, M, boxW);
+        let ay = y + bodyTop;
+        font(false, 8.5, COLORS.muted);
+        text(t.acceptanceHint, M + cellPad, ay, {width: boxW - 2 * cellPad});
+        ay += hintH + 8;
+        doc.roundedRect(M, ay, boxW, boxH, 6).lineWidth(0.75).strokeColor(COLORS.border).stroke();
     }
 
     // ── Footer on every page
@@ -359,7 +381,7 @@ export function renderInvoicePdf({invoice, client, company, lang}: RenderInput):
             .stroke();
         font(false, 7.5, COLORS.muted);
         text(footerLeft, M, fy, {width: CW - 140, lineBreak: false});
-        text(`${t.title} ${invoice.number}  ·  ${t.page} ${i + 1}/${range.count}`, M + CW - 200, fy, {
+        text(`${title} ${invoice.number}  ·  ${t.page} ${i + 1}/${range.count}`, M + CW - 200, fy, {
             width: 200,
             align: 'right',
             lineBreak: false,
