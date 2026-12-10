@@ -16,7 +16,7 @@ const TINTS = [
 const NEUTRAL = 'bg-muted text-muted-foreground';
 
 /** `sm` in table rows, `md` in touch lists and card headers */
-const SIZES = {sm: 'size-8 text-xs', md: 'size-10 text-sm'} as const;
+const SIZES = {sm: 'size-8 text-xs', md: 'size-10 text-sm', lg: 'size-16 text-xl'} as const;
 
 /** "Spitzli Development" → "SD", "edisplay" → "ED" */
 export function initials(name: string): string {
