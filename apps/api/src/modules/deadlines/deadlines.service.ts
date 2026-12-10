@@ -37,13 +37,21 @@ export async function listDeadlines(deps: Deps, from: string, to: string): Promi
     // The first declaration is paid at once, so ticking one of its periods ticks them all. This also keeps the status
     // of its former keys, from when it was one deadline keyed by its last period (those end before its due date too).
     const firstDone = (dueOn: string) =>
-        statusRows.find((r) => r.doneAt && (urssafKeyEnd(r.autoKey!) ?? '9999') <= dueOn)?.doneAt ?? null;
+        statusRows.find((r) => {
+            const end = urssafKeyEnd(r.autoKey!);
+            return r.doneAt && end && end >= tax.activityStart && end <= dueOn;
+        })?.doneAt ?? null;
 
     // On after onboarding (tax settings); off in the bare defaults, where an account only has the reminders it adds
     const auto: DeadlineView[] = (tax.autoDeadlines ? generateDeadlines(years, items, tax) : [])
         .filter((d) => d.dueOn >= from && d.dueOn <= to && !dismissed.has(d.autoKey))
         .map((d) => {
-            const doneAt = doneMap.get(d.autoKey) ?? (d.firstDeclaration ? firstDone(d.dueOn) : null);
+            // A status set on this deadline itself, even "not done", wins over the one carried from its group
+            const doneAt = doneMap.has(d.autoKey)
+                ? doneMap.get(d.autoKey)!
+                : d.firstDeclaration
+                  ? firstDone(d.dueOn)
+                  : null;
             return {
                 id: d.autoKey,
                 auto: true,
