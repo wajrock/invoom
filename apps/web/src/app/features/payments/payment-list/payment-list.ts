@@ -2,10 +2,9 @@ import {Component, computed, input, output} from '@angular/core';
 import {EurPipe} from '../../../shared/pipes/eur.pipe';
 import {FrDatePipe} from '../../../shared/pipes/fr-date.pipe';
 import {Avatar} from '../../../shared/ui/avatar/avatar';
-import {groupByMonth} from '../../../shared/utils/dates';
-import {invoiceNumberLabel, type Payment} from '../payment.models';
+import {groupPayments, invoiceNumberLabel, type Payment} from '../payment.models';
 
-/** Phone list of payments, grouped by issue month: a tap opens the payment card. */
+/** Phone list of payments, pending first then by month of receipt: a tap opens the payment card. */
 @Component({
     selector: 'app-payment-list',
     imports: [Avatar, EurPipe, FrDatePipe],
@@ -16,5 +15,5 @@ export class PaymentList {
     protected readonly numberLabel = invoiceNumberLabel;
     readonly payments = input.required<Payment[]>();
     readonly pick = output<Payment>();
-    protected readonly groups = computed(() => groupByMonth(this.payments(), (p) => p.issuedOn));
+    protected readonly groups = computed(() => groupPayments(this.payments()));
 }

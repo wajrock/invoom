@@ -1,6 +1,7 @@
-import {Component, inject, input, output} from '@angular/core';
+import {Component, computed, inject, input, output} from '@angular/core';
 import {NgIcon, provideIcons} from '@ng-icons/core';
 import {
+    lucideCalendar,
     lucideCircleCheck,
     lucideClock,
     lucideEllipsis,
@@ -23,6 +24,7 @@ import {
     invoiceNumberLabel,
     invoiceTitle,
     LANG_LABELS,
+    groupPayments,
     type Payment,
     type PaymentAction,
 } from '../payment.models';
@@ -33,7 +35,10 @@ export interface PaymentActionEvent {
     action: PaymentAction;
 }
 
-/** Payments table (tablet and desktop), scrolling sideways when narrow; a row click opens the payment card. */
+/**
+ * Payments table (tablet and desktop), pending first then by month of receipt, scrolling sideways when narrow; a row
+ * click opens the payment card.
+ */
 @Component({
     selector: 'app-payments-table',
     imports: [
@@ -49,6 +54,7 @@ export interface PaymentActionEvent {
     ],
     providers: [
         provideIcons({
+            lucideCalendar,
             lucideCircleCheck,
             lucideClock,
             lucideEllipsis,
@@ -59,6 +65,7 @@ export interface PaymentActionEvent {
         }),
     ],
     templateUrl: './payments-table.html',
+    styleUrl: './payments-table.css',
 })
 export class PaymentsTable {
     protected readonly viewer = inject(InvoiceFileViewer);
@@ -69,6 +76,7 @@ export class PaymentsTable {
     readonly action = output<PaymentActionEvent>();
     /** Row click: open the payment card */
     readonly open = output<Payment>();
+    protected readonly groups = computed(() => groupPayments(this.payments()));
 
     protected period(p: Payment) {
         return formatPeriod(p.invoice?.periodFrom, p.invoice?.periodTo);

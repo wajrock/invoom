@@ -76,7 +76,7 @@
                         <div class="shrink-0 text-right">
                             <p class="text-sm font-medium tabular-nums">{{ p.amount | eur }}</p>
                             <p class="text-xs" [class]="p.paidOn ? 'text-success' : 'text-warning'">
-                                {{ p.paidOn ? 'Payée' : 'En attente' }}
+                                {{ p.paidOn ? 'Payée le ' + (p.paidOn | frDate: 'short') : 'En attente' }}
                             </p>
                         </div>
                     </li>

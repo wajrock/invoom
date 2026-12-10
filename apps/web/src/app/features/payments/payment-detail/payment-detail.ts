@@ -5,6 +5,7 @@ import {BrnDialogRef, injectBrnDialogContext} from '@spartan-ng/brain/dialog';
 import {HlmButtonImports} from '@spartan-ng/helm/button';
 import {HlmDialogImports, type HlmDialogService} from '@spartan-ng/helm/dialog';
 import {EurPipe} from '../../../shared/pipes/eur.pipe';
+import {FrDatePipe} from '../../../shared/pipes/fr-date.pipe';
 import {MoneyPipe} from '../../../shared/pipes/money.pipe';
 import {Avatar} from '../../../shared/ui/avatar/avatar';
 import {DetailFooter} from '../../../shared/ui/detail-footer/detail-footer';
@@ -32,7 +33,7 @@ export function openPaymentDetail(dialog: HlmDialogService, context: PaymentDeta
 /** Read-only payment card: amount and status, invoice details, invoice files and actions. */
 @Component({
     selector: 'app-payment-detail',
-    imports: [NgIcon, EurPipe, MoneyPipe, HlmButtonImports, HlmDialogImports, Avatar, DetailFooter],
+    imports: [NgIcon, EurPipe, FrDatePipe, MoneyPipe, HlmButtonImports, HlmDialogImports, Avatar, DetailFooter],
     providers: [provideIcons({lucideCircleCheck, lucideFileText, lucidePencil})],
     host: {class: 'contents'},
     templateUrl: './payment-detail.html',

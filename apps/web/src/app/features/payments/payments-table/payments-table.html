@@ -1,98 +1,126 @@
-<div hlmTableContainer class="bg-card overflow-x-auto overscroll-x-contain rounded-xl border">
-    <table
-        hlmTable
-        class="whitespace-nowrap [&_td]:px-3 [&_td]:py-3 [&_th]:px-3 [&_tr>*:first-child]:pl-5 [&_tr>*:last-child]:pr-4"
-    >
-        <thead hlmTHead class="bg-muted/40">
+<!-- One table scrolled with the page; each group opens with a title row. Borders and stickiness: see the CSS. -->
+<div hlmTableContainer class="overscroll-x-contain xl:overflow-visible">
+    <table hlmTable class="payments min-w-4xl table-fixed whitespace-nowrap">
+        <colgroup>
+            <col class="w-28" />
+            <col class="w-14" />
+            <col />
+            <col class="w-36" />
+            <col class="w-28" />
+            <col class="w-48" />
+            <col class="w-28" />
+            <col class="w-12" />
+        </colgroup>
+        <thead hlmTHead>
             <tr hlmTr>
-                <th hlmTh>N°</th>
-                <th hlmTh>Date</th>
-                <th hlmTh class="w-12">Client</th>
-                <th hlmTh class="w-full">Désignation</th>
-                <th hlmTh>Période</th>
-                <th hlmTh class="text-right">Montant</th>
-                <th hlmTh>Statut</th>
-                <th hlmTh>Factures</th>
-                <th hlmTh class="w-10"><span class="sr-only">Actions</span></th>
+                <th hlmTh><div>N°</div></th>
+                <th hlmTh><div>Client</div></th>
+                <th hlmTh><div>Désignation</div></th>
+                <th hlmTh><div>Période</div></th>
+                <th hlmTh><div class="justify-end">Montant</div></th>
+                <th hlmTh><div>Statut</div></th>
+                <th hlmTh><div>Factures</div></th>
+                <th hlmTh>
+                    <div><span class="sr-only">Actions</span></div>
+                </th>
             </tr>
         </thead>
-        <tbody hlmTBody>
-            @for (p of payments(); track p.id) {
-                <tr
-                    hlmTr
-                    class="cursor-pointer"
-                    tabindex="0"
-                    (click)="open.emit(p)"
-                    (keydown.enter)="$event.target === $event.currentTarget && open.emit(p)"
-                >
-                    <td hlmTd class="whitespace-nowrap tabular-nums">
-                        {{ p.invoiceNumber ? numberLabel(p.invoiceNumber) : '—' }}
-                    </td>
-                    <td hlmTd class="text-muted-foreground whitespace-nowrap">{{ p.issuedOn | frDate: 'short' }}</td>
-                    <td hlmTd>
-                        <app-avatar [name]="p.client" />
-                        <span class="sr-only">{{ p.client }}</span>
-                    </td>
-                    <td hlmTd class="text-muted-foreground max-w-72 min-w-48 truncate" [title]="p.label">
-                        {{ p.label || '—' }}
-                    </td>
-                    <td hlmTd class="text-muted-foreground">
-                        {{ period(p) || '—' }}
-                    </td>
-                    <td hlmTd class="text-right whitespace-nowrap tabular-nums">
-                        <span class="font-medium">{{ p.amount | eur }}</span>
-                        @if (p.originalAmount !== null && p.originalCurrency !== 'EUR') {
-                            <p class="text-muted-foreground text-xs">
-                                {{ p.originalAmount | money: p.originalCurrency }}
-                            </p>
-                        }
-                    </td>
-                    <td hlmTd>
-                        @if (p.paidOn) {
-                            <span
-                                hlmBadge
-                                class="bg-success/12 text-success"
-                                [title]="'Encaissé le ' + (p.paidOn | frDate)"
-                                ><ng-icon name="lucideCircleCheck" /> Payée</span
-                            >
-                        } @else {
-                            <span hlmBadge class="bg-warning/15 text-warning"
-                                ><ng-icon name="lucideClock" /> En attente</span
-                            >
-                        }
-                    </td>
-                    <td hlmTd>
-                        <div class="-ml-2 flex">
-                            @for (f of filesInOrder(p.files); track f.id) {
-                                <button
-                                    type="button"
-                                    class="text-muted-foreground hover:bg-accent hover:text-accent-foreground inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors"
-                                    [title]="f.name"
-                                    (click)="$event.stopPropagation(); viewer.open(f, invoiceTitle(p, f))"
-                                >
-                                    <ng-icon name="lucideFileText" /> {{ langLabels[f.lang] }}
-                                </button>
-                            } @empty {
-                                <span class="text-muted-foreground text-xs">—</span>
+        @for (g of groups(); track g.key) {
+            <tbody hlmTBody>
+                <tr hlmTr class="group-row">
+                    <th hlmTh colspan="4" scope="colgroup" class="text-foreground">
+                        <span class="inline-flex items-center gap-2 font-semibold">
+                            @if (g.key === 'pending') {
+                                <ng-icon name="lucideClock" class="text-warning" />
+                            } @else {
+                                <ng-icon name="lucideCalendar" class="text-muted-foreground" />
                             }
-                        </div>
+                            {{ g.label }}
+                            <span class="text-muted-foreground font-normal tabular-nums">{{ g.items.length }}</span>
+                        </span>
+                    </th>
+                    <td hlmTd class="text-muted-foreground text-right font-medium tabular-nums">
+                        {{ g.total | eur }}
                     </td>
-                    <td hlmTd>
-                        <button
-                            hlmBtn
-                            variant="ghost"
-                            size="icon-sm"
-                            [hlmDropdownMenuTrigger]="menu"
-                            [hlmDropdownMenuTriggerData]="{$implicit: p}"
-                            aria-label="Actions"
-                            (click)="$event.stopPropagation()"
-                        >
-                            <ng-icon name="lucideEllipsis" />
-                        </button>
-                    </td>
+                    <td hlmTd colspan="3"></td>
                 </tr>
-            }
-        </tbody>
+                @for (p of g.items; track p.id) {
+                    <tr
+                        hlmTr
+                        class="payment-row cursor-pointer"
+                        tabindex="0"
+                        (click)="open.emit(p)"
+                        (keydown.enter)="$event.target === $event.currentTarget && open.emit(p)"
+                    >
+                        <td hlmTd class="whitespace-nowrap tabular-nums">
+                            {{ p.invoiceNumber ? numberLabel(p.invoiceNumber) : '—' }}
+                        </td>
+                        <td hlmTd>
+                            <app-avatar [name]="p.client" />
+                            <span class="sr-only">{{ p.client }}</span>
+                        </td>
+                        <td hlmTd class="text-muted-foreground truncate" [title]="p.label">
+                            {{ p.label || '—' }}
+                        </td>
+                        <td hlmTd class="text-muted-foreground">
+                            {{ period(p) || '—' }}
+                        </td>
+                        <td hlmTd class="text-right whitespace-nowrap tabular-nums">
+                            <span class="font-medium">{{ p.amount | eur }}</span>
+                            @if (p.originalAmount !== null && p.originalCurrency !== 'EUR') {
+                                <p class="text-muted-foreground text-xs">
+                                    {{ p.originalAmount | money: p.originalCurrency }}
+                                </p>
+                            }
+                        </td>
+                        <td hlmTd>
+                            @if (p.paidOn) {
+                                <span
+                                    hlmBadge
+                                    class="bg-success/12 text-success"
+                                    [title]="'Encaissé le ' + (p.paidOn | frDate)"
+                                    ><ng-icon name="lucideCircleCheck" /> Payée le
+                                    {{ p.paidOn | frDate: 'short' }}</span
+                                >
+                            } @else {
+                                <span hlmBadge class="bg-warning/15 text-warning"
+                                    ><ng-icon name="lucideClock" /> En attente</span
+                                >
+                            }
+                        </td>
+                        <td hlmTd>
+                            <div class="-ml-2 flex">
+                                @for (f of filesInOrder(p.files); track f.id) {
+                                    <button
+                                        type="button"
+                                        class="text-muted-foreground hover:bg-accent hover:text-accent-foreground inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors"
+                                        [title]="f.name"
+                                        (click)="$event.stopPropagation(); viewer.open(f, invoiceTitle(p, f))"
+                                    >
+                                        <ng-icon name="lucideFileText" /> {{ langLabels[f.lang] }}
+                                    </button>
+                                } @empty {
+                                    <span class="text-muted-foreground text-xs">—</span>
+                                }
+                            </div>
+                        </td>
+                        <td hlmTd>
+                            <button
+                                hlmBtn
+                                variant="ghost"
+                                size="icon-sm"
+                                [hlmDropdownMenuTrigger]="menu"
+                                [hlmDropdownMenuTriggerData]="{$implicit: p}"
+                                aria-label="Actions"
+                                (click)="$event.stopPropagation()"
+                            >
+                                <ng-icon name="lucideEllipsis" />
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        }
     </table>
 </div>
 

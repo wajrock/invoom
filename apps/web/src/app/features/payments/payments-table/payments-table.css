@@ -1,0 +1,90 @@
+/*
+ * Separate borders drawn on the cells, not on a box around the table: the header can then stick below the top of the
+ * screen and carry its own border and rounded corners while the rows pass under it.
+ */
+.payments {
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.payments tbody > tr > * {
+    padding: 0.75rem;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+}
+
+.payments tbody > tr > :first-child {
+    padding-left: 1.25rem;
+    border-left: 1px solid var(--border);
+}
+
+.payments tbody > tr > :last-child {
+    padding-right: 1rem;
+    border-right: 1px solid var(--border);
+}
+
+.payments tbody:last-child > tr:last-child > :first-child {
+    border-bottom-left-radius: var(--radius-xl, 0.75rem);
+}
+
+.payments tbody:last-child > tr:last-child > :last-child {
+    border-bottom-right-radius: var(--radius-xl, 0.75rem);
+}
+
+.payments tbody > tr.group-row > * {
+    padding-block: 0.5rem;
+    background: color-mix(in oklab, var(--muted) 30%, var(--card));
+}
+
+.payments tbody > tr.payment-row:hover > * {
+    background: color-mix(in oklab, var(--muted) 15%, var(--card));
+}
+
+/* The cell takes the page colour, so rows passing under the rounded corners stay hidden; the bar is the inner div */
+.payments thead th {
+    height: auto;
+    padding: 0;
+    background: var(--background);
+}
+
+.payments thead th > div {
+    display: flex;
+    align-items: center;
+    height: 2.5rem;
+    padding-inline: 0.75rem;
+    /* Same look as the other tables (bg-muted/40 on the card), made opaque for the rows passing under it */
+    background: color-mix(in oklab, var(--muted) 40%, var(--card));
+    border-block: 1px solid var(--border);
+    color: var(--foreground);
+    font-weight: 500;
+}
+
+.payments thead th:first-child > div {
+    padding-left: 1.25rem;
+    border-left: 1px solid var(--border);
+    border-top-left-radius: var(--radius-xl, 0.75rem);
+}
+
+.payments thead th:last-child > div {
+    padding-right: 1rem;
+    border-right: 1px solid var(--border);
+    border-top-right-radius: var(--radius-xl, 0.75rem);
+}
+
+/* From xl the table no longer scrolls sideways, so the header can stick, with a margin masked in the page colour */
+@media (width >= 80rem) {
+    .payments thead th {
+        position: sticky;
+        top: 1rem;
+        z-index: 10;
+    }
+
+    .payments thead th::before {
+        content: '';
+        position: absolute;
+        inset-inline: 0;
+        bottom: 100%;
+        height: 1rem;
+        background: var(--background);
+    }
+}

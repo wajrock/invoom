@@ -1,3 +1,4 @@
+import {groupByMonth} from '../../shared/utils/dates';
 import type {StoredInvoice} from '../invoices/invoice.models';
 
 export type FileLang = 'fr' | 'en' | 'other';
@@ -61,4 +62,29 @@ export type PaymentAction = 'paid' | 'invoice' | 'edit' | 'delete';
 export function paymentInput(p: Payment): PaymentInput {
     const {id: _id, files: _files, invoice: _invoice, ...input} = p;
     return input;
+}
+
+export interface PaymentGroup {
+    key: string;
+    label: string;
+    items: Payment[];
+    /** Sum of the group, in euro cents */
+    total: number;
+}
+
+/** Pending payments first, then the received ones by month of receipt: the month that counts for URSSAF. */
+export function groupPayments(payments: Payment[]): PaymentGroup[] {
+    const sum = (list: Payment[]) => list.reduce((s, p) => s + p.amount, 0);
+    const pending = payments.filter((p) => !p.paidOn).sort((a, b) => b.issuedOn.localeCompare(a.issuedOn));
+    const paid = payments
+        .filter((p): p is Payment & {paidOn: string} => !!p.paidOn)
+        .sort((a, b) => b.paidOn.localeCompare(a.paidOn) || b.issuedOn.localeCompare(a.issuedOn));
+    return [
+        ...(pending.length ? [{key: 'pending', label: 'En attente', items: pending, total: sum(pending)}] : []),
+        ...groupByMonth(paid, (p) => p.paidOn).map((g) => ({
+            ...g,
+            label: g.label.charAt(0).toUpperCase() + g.label.slice(1),
+            total: sum(g.items),
+        })),
+    ];
 }

@@ -24,7 +24,7 @@
             class="shrink-0 rounded-full px-2.5 py-1 text-xs font-medium"
             [class]="p.paidOn ? 'bg-success/12 text-success' : 'bg-warning/15 text-warning'"
         >
-            {{ p.paidOn ? 'Payée' : 'En attente' }}
+            {{ p.paidOn ? 'Payée le ' + (p.paidOn | frDate: 'short') : 'En attente' }}
         </span>
     </div>
 
