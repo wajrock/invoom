@@ -59,10 +59,11 @@
 </div>
 
 <app-detail-footer (remove)="close('delete')">
-    <!-- A generated invoice is edited through the invoice; other payments through the payment form -->
-    <button hlmBtn variant="outline" (click)="close(p.invoice ? 'invoice' : 'edit')">
-        <ng-icon name="lucidePencil" /> Modifier
-    </button>
+    <!-- The payment form keeps the receipt date and notes; a generated invoice is edited through the invoice -->
+    <button hlmBtn variant="outline" (click)="close('edit')"><ng-icon name="lucidePencil" /> Modifier</button>
+    @if (p.invoice) {
+        <button hlmBtn variant="outline" (click)="close('invoice')"><ng-icon name="lucideFileText" /> Facture</button>
+    }
     @if (!p.paidOn) {
         <button hlmBtn (click)="close('paid')"><ng-icon name="lucideCircleCheck" /> Encaissé</button>
     }
