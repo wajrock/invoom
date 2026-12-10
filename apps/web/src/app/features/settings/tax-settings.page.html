@@ -33,6 +33,15 @@
                     />
                 </div>
                 <div class="flex items-center justify-between gap-3 border-t pt-4 sm:col-span-2">
+                    <div class="grid gap-0.5">
+                        <span class="text-sm font-medium">Déclaration URSSAF</span>
+                        <span class="text-muted-foreground text-xs">{{ frequencyText() }}</span>
+                    </div>
+                    <button hlmBtn type="button" variant="outline" size="sm" (click)="changeFrequency()">
+                        Modifier
+                    </button>
+                </div>
+                <div class="flex items-center justify-between gap-3 border-t pt-4 sm:col-span-2">
                     <label hlmLabel for="s-auto">
                         <span class="grid gap-0.5">
                             Échéances automatiques
@@ -63,7 +72,7 @@
                     target="_blank"
                     rel="noopener"
                     >autoentrepreneur.urssaf.fr</a
-                >. Impôt, CFE, seuils et fréquence : ceux en vigueur au 31 décembre.
+                >. Impôt, CFE et seuils : ceux en vigueur au 31 décembre.
             </p>
             <div class="settings-card divide-y">
                 @for (p of sortedPeriods(); track p.key; let last = $last) {

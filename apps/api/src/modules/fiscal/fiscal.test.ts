@@ -9,10 +9,12 @@ import {
     nextBusinessDay,
     normalizeTaxSettings,
     periodAt,
+    urssafKeyEnd,
     type RatePeriod,
     simulateFromGross,
     simulateFromNet,
     type TaxSettings,
+    withDeclarationFrequency,
 } from './index.ts';
 
 /** Test settings: a single period (BNC, 2026), overridable. */
@@ -51,21 +53,26 @@ test('yearly estimate: tax outside VL and no CFE in the first year', () => {
 });
 
 test('quarterly deadlines and CFE', () => {
-    // Start on 2025-03-10: day 90 is 06-08 (Q2) → first declaration covers until 09-30, due by 10-31
+    // Start on 2025-03-10 (Q1): the first declaration covers Q1 and Q2, due by 07-31, each quarter with its amount
     const d = generateDeadlines([2025], [{amount: 1_000_00, paidOn: '2025-04-15'}], base());
     const keys = d.map((x) => x.autoKey);
     assert.ok(!keys.includes('cfe:2025'));
     assert.ok(keys.includes('cfe-decl:2025'));
-    assert.ok(!keys.includes('urssaf:2025-Q1') && !keys.includes('urssaf:2025-Q2'));
-    const first = d.find((x) => x.autoKey === 'urssaf:2025-Q3');
-    assert.equal(first?.dueOn, '2025-10-31');
-    assert.equal(first?.periodStart, '2025-03-10');
-    assert.equal(first?.amount, 256_00);
-    assert.match(first?.title ?? '', /Première déclaration/);
+    const q1 = d.find((x) => x.autoKey === 'urssaf:2025-Q1');
+    const q2 = d.find((x) => x.autoKey === 'urssaf:2025-Q2');
+    assert.deepEqual(
+        [q1?.periodStart, q1?.periodEnd, q1?.dueOn, q1?.amount],
+        ['2025-03-10', '2025-03-31', '2025-07-31', 0],
+    );
+    assert.deepEqual(
+        [q2?.periodStart, q2?.periodEnd, q2?.dueOn, q2?.amount],
+        ['2025-04-01', '2025-06-30', '2025-07-31', 256_00],
+    );
+    assert.match(q1?.title ?? '', /Première déclaration URSSAF : T1 2025/);
     assert.equal(d.find((x) => x.autoKey === 'urssaf:2025-Q4')?.dueOn, '2026-02-02'); // 31/01 = samedi
 });
 
-test('start on 2026-10-01: first declaration covers Oct 2026 → Mar 2027', () => {
+test('start on 2026-10-01: the first declaration groups Q4 2026 and Q1 2027, each with its amount', () => {
     const s = base({activityStart: '2026-10-01'}, {from: '2026-10-01'});
     const items = [
         {amount: 2_000_00, paidOn: '2026-11-10'},
@@ -73,12 +80,14 @@ test('start on 2026-10-01: first declaration covers Oct 2026 → Mar 2027', () =
     ];
     const d = generateDeadlines([2026, 2027], items, s);
     const urssaf = d.filter((x) => x.kind === 'urssaf');
-    assert.equal(urssaf[0].autoKey, 'urssaf:2027-Q1');
-    assert.equal(urssaf[0].dueOn, '2027-04-30');
-    assert.equal(urssaf[0].periodStart, '2026-10-01');
-    assert.equal(urssaf[0].periodEnd, '2027-03-31');
-    assert.equal(urssaf[0].amount, Math.round(5_000_00 * 0.256));
-    assert.ok(!d.some((x) => x.autoKey === 'urssaf:2026-Q4'));
+    assert.deepEqual(
+        urssaf.slice(0, 3).map((x) => [x.autoKey, x.periodStart, x.dueOn, x.amount]),
+        [
+            ['urssaf:2026-Q4', '2026-10-01', '2027-04-30', Math.round(2_000_00 * 0.256)],
+            ['urssaf:2027-Q1', '2027-01-01', '2027-04-30', Math.round(3_000_00 * 0.256)],
+            ['urssaf:2027-Q2', '2027-04-01', '2027-08-02', 0], // 31/07 = samedi
+        ],
+    );
     // CFE: initial declaration end of 2026, exempt in 2026, paid from 2027
     assert.ok(d.some((x) => x.autoKey === 'cfe-decl:2026' && x.dueOn === '2026-12-31'));
     assert.ok(!d.some((x) => x.autoKey === 'cfe:2026'));
@@ -107,7 +116,11 @@ test('actual URSSAF calendar: start on 2026-10-01, monthly declarations', () => 
     const d = generateDeadlines([2026, 2027], [], s).filter((x) => x.kind === 'urssaf');
     // Due dates taken from autoentrepreneur.urssaf.fr
     const expected: [string, string, string][] = [
-        ['urssaf:2027-01', '2026-10-01', '2027-03-01'], // octobre 2026 → janvier 2027 regroupés
+        // octobre 2026 → janvier 2027 declared together, each month with its own amount
+        ['urssaf:2026-10', '2026-10-01', '2027-03-01'],
+        ['urssaf:2026-11', '2026-11-01', '2027-03-01'],
+        ['urssaf:2026-12', '2026-12-01', '2027-03-01'],
+        ['urssaf:2027-01', '2027-01-01', '2027-03-01'],
         ['urssaf:2027-02', '2027-02-01', '2027-03-31'],
         ['urssaf:2027-03', '2027-03-01', '2027-04-30'],
         ['urssaf:2027-04', '2027-04-01', '2027-05-31'],
@@ -228,4 +241,66 @@ test('simulation uses the rates in force on the given date', () => {
     s.periods.push({...defaultPeriod('bnc', '2026-07-01'), rates: {social: 0.2, vl: 0.022}});
     assert.equal(simulateFromGross(1_000_00, s, '2026-06-30').social, 256_00);
     assert.equal(simulateFromGross(1_000_00, s, '2026-07-01').social, 200_00);
+});
+
+test('a declaration frequency change applies from January 1 and leaves earlier years alone', () => {
+    const s = withDeclarationFrequency(base(), 'monthly', 2027);
+    assert.deepEqual(
+        s.periods.map((p) => [p.from, p.declarationFrequency]),
+        [
+            ['2025-03-10', 'quarterly'],
+            ['2027-01-01', 'monthly'],
+        ],
+    );
+    assert.equal(s.periods[1].rates.social, s.periods[0].rates.social);
+    const keys = generateDeadlines([2026, 2027], [], s)
+        .filter((d) => d.kind === 'urssaf')
+        .map((d) => d.autoKey);
+    assert.ok(keys.includes('urssaf:2026-Q4'));
+    assert.ok(keys.includes('urssaf:2027-01'));
+    assert.ok(!keys.includes('urssaf:2027-Q1'));
+});
+
+test('a frequency change from before the activity start covers every period', () => {
+    const s = withDeclarationFrequency(base(), 'monthly', 2025);
+    assert.deepEqual(
+        s.periods.map((p) => p.declarationFrequency),
+        ['monthly'],
+    );
+});
+
+test('monthly: the first declaration covers the start month and the 3 following ones', () => {
+    const s = base({activityStart: '2026-02-01'}, {from: '2026-02-01', declarationFrequency: 'monthly'});
+    const urssaf = generateDeadlines([2026], [], s).filter((x) => x.kind === 'urssaf');
+    assert.deepEqual(
+        urssaf.slice(0, 5).map((x) => [x.autoKey, x.dueOn]),
+        [
+            ['urssaf:2026-02', '2026-06-30'],
+            ['urssaf:2026-03', '2026-06-30'],
+            ['urssaf:2026-04', '2026-06-30'],
+            ['urssaf:2026-05', '2026-06-30'],
+            ['urssaf:2026-06', '2026-07-31'],
+        ],
+    );
+});
+
+test('monthly start in November: the first declaration runs into the next year', () => {
+    const s = base({activityStart: '2026-11-15'}, {from: '2026-11-15', declarationFrequency: 'monthly'});
+    const urssaf = generateDeadlines([2026, 2027], [], s).filter((x) => x.kind === 'urssaf');
+    assert.deepEqual(
+        urssaf.slice(0, 5).map((x) => [x.autoKey, x.periodStart, x.dueOn]),
+        [
+            ['urssaf:2026-11', '2026-11-15', '2027-03-31'],
+            ['urssaf:2026-12', '2026-12-01', '2027-03-31'],
+            ['urssaf:2027-01', '2027-01-01', '2027-03-31'],
+            ['urssaf:2027-02', '2027-02-01', '2027-03-31'],
+            ['urssaf:2027-03', '2027-03-01', '2027-04-30'],
+        ],
+    );
+});
+
+test('urssafKeyEnd: last day of the period an URSSAF key covers', () => {
+    assert.equal(urssafKeyEnd('urssaf:2026-02'), '2026-02-28');
+    assert.equal(urssafKeyEnd('urssaf:2026-Q3'), '2026-09-30');
+    assert.equal(urssafKeyEnd('cfe:2026'), null);
 });

@@ -15,6 +15,12 @@ const ratePeriodSchema = z.object({
     tvaThreshold: z.number().int().min(0),
 });
 
+/** "now": from January 1 of the current year (a correction); "next-year": a change asked to URSSAF */
+export const declarationFrequencySchema = z.object({
+    frequency: z.enum(['monthly', 'quarterly']),
+    from: z.enum(['now', 'next-year']),
+});
+
 export const taxSettingsSchema = z.object({
     activity: z.enum(['bnc', 'bnc_cipav', 'bic_services', 'bic_vente']),
     activityStart: isoDate,

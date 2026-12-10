@@ -1,0 +1,63 @@
+<hlm-dialog-header>
+    <h2 hlmDialogTitle class="text-xl font-semibold">Déclaration URSSAF</h2>
+    <p hlmDialogDescription>
+        Actuellement {{ label(ctx.current) }} en {{ ctx.year
+        }}{{ ctx.next !== ctx.current ? ', ' + label(ctx.next) + ' à partir de ' + (ctx.year + 1) : '' }}.
+    </p>
+</hlm-dialog-header>
+
+<form id="frequency-form" class="grid content-start gap-6 overflow-y-auto py-5" (ngSubmit)="save()">
+    <div class="grid gap-2">
+        <span hlmLabel id="freq-label">Fréquence</span>
+        <app-segmented-control
+            aria-labelledby="freq-label"
+            [options]="frequencies"
+            [value]="frequency()"
+            (valueChange)="frequency.set($event)"
+        />
+    </div>
+
+    <fieldset class="grid gap-2">
+        <legend class="mb-2 text-sm font-medium">À partir de quand ?</legend>
+        <label
+            class="has-checked:border-primary has-checked:bg-primary/5 flex cursor-pointer gap-3 rounded-xl border p-3.5"
+        >
+            <input
+                type="radio"
+                name="from"
+                value="next-year"
+                class="accent-primary mt-1"
+                [checked]="from() === 'next-year'"
+                (change)="from.set('next-year')"
+            />
+            <span class="grid gap-1">
+                <span class="text-sm font-medium">1er janvier {{ ctx.year + 1 }}</span>
+                <span class="text-muted-foreground text-xs leading-relaxed">
+                    Tu as demandé le changement sur ton espace URSSAF : il vaut pour l’année suivante. Les échéances de
+                    {{ ctx.year }} ne bougent pas.
+                </span>
+            </span>
+        </label>
+        <label
+            class="has-checked:border-primary has-checked:bg-primary/5 flex cursor-pointer gap-3 rounded-xl border p-3.5"
+        >
+            <input
+                type="radio"
+                name="from"
+                value="now"
+                class="accent-primary mt-1"
+                [checked]="from() === 'now'"
+                (change)="from.set('now')"
+            />
+            <span class="grid gap-1">
+                <span class="text-sm font-medium">Dès {{ ctx.year }}</span>
+                <span class="text-muted-foreground text-xs leading-relaxed">
+                    Pour corriger une erreur de saisie : les échéances de {{ ctx.year }} sont recalculées, les années
+                    précédentes ne changent pas.
+                </span>
+            </span>
+        </label>
+    </fieldset>
+</form>
+
+<app-dialog-footer formId="frequency-form" [saving]="saving()" (dismiss)="ref.close(undefined)" />

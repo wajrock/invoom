@@ -97,12 +97,15 @@ export function applyActivityDefaults(p: PeriodForm, d: ActivityDefaults) {
     });
 }
 
+/** Frequency of a year: the one of the period in force on December 31 */
+export function frequencyInYear(periods: PeriodForm[], year: number): DeclarationFrequency {
+    const asc = [...periods].sort((a, b) => a.from.localeCompare(b.from));
+    const end = `${year}-12-31`;
+    return (asc.filter((p) => p.from <= end).at(-1) ?? asc[0]).declarationFrequency;
+}
+
 export function periodSummary(p: PeriodForm): string {
-    const parts = [
-        `Cotisations ${p.social} %`,
-        p.versementLiberatoire ? `VL ${p.vl} %` : `TMI ${p.incomeTaxRate} %`,
-        p.declarationFrequency === 'monthly' ? 'mensuelle' : 'trimestrielle',
-    ];
+    const parts = [`Cotisations ${p.social} %`, p.versementLiberatoire ? `VL ${p.vl} %` : `TMI ${p.incomeTaxRate} %`];
     const cfe = parseEuros(p.cfeAmount);
     if (cfe) parts.push(`CFE ${formatCents(cfe, true)}`);
     return parts.join(' · ');

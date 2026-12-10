@@ -41,8 +41,8 @@ export interface TaxSettings {
     /** Sorted by effective date; at least one */
     periods: RatePeriod[];
     /**
-     * URSSAF declarations, CFE and income tax added to the deadlines from these settings. Opt-in: a new account
-     * starts with none; settings saved before the option existed keep them.
+     * URSSAF declarations, CFE and income tax added to the deadlines from these settings. On once the onboarding
+     * has asked for the activity, its start and the declaration frequency; off in the bare defaults.
      */
     autoDeadlines: boolean;
 }
@@ -173,4 +173,25 @@ export function periodAt(s: TaxSettings, date: string): RatePeriod {
 /** Yearly settings of a year are those in force on December 31. */
 export function annualPeriod(s: TaxSettings, year: number): RatePeriod {
     return periodAt(s, `${year}-12-31`);
+}
+
+/**
+ * URSSAF keeps one declaration frequency per calendar year, so a change applies from January 1 of a year: the
+ * period in force that day is split, and it and every later period take the new frequency. Earlier years keep
+ * theirs.
+ */
+export function withDeclarationFrequency(
+    s: TaxSettings,
+    frequency: DeclarationFrequency,
+    fromYear: number,
+): TaxSettings {
+    const from = `${fromYear}-01-01`;
+    const periods =
+        s.periods.some((p) => p.from === from) || from <= s.periods[0].from
+            ? s.periods
+            : [...s.periods, {...periodAt(s, from), from}];
+    return {
+        ...s,
+        periods: sortPeriods(periods).map((p) => (p.from >= from ? {...p, declarationFrequency: frequency} : p)),
+    };
 }

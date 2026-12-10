@@ -3,6 +3,7 @@ import {FormsModule} from '@angular/forms';
 import {NgIcon, provideIcons} from '@ng-icons/core';
 import {lucideChevronDown, lucideHistory, lucidePlus} from '@ng-icons/lucide';
 import {toast} from '@spartan-ng/brain/sonner';
+import {HlmDialogService} from '@spartan-ng/helm/dialog';
 import {HlmBadgeImports} from '@spartan-ng/helm/badge';
 import {HlmButtonImports} from '@spartan-ng/helm/button';
 import {HlmLabelImports} from '@spartan-ng/helm/label';
@@ -16,12 +17,14 @@ import {formatDate, todayIso} from '../../shared/utils/dates';
 import {
     applyActivityDefaults,
     copyPeriod,
+    frequencyInYear,
     parsePeriod,
     periodSummary,
     settingsToForm,
     type PeriodForm,
     type SettingsForm,
 } from './period-form';
+import {openFrequencyDialog} from './frequency-dialog/frequency-dialog';
 import {RatePeriodEditor} from './rate-period-editor/rate-period-editor';
 import {TaxSettingsApi} from './tax-settings.api';
 import type {ActivityDefaults, RatePeriod, TaxSettings} from './tax-settings.models';
@@ -49,6 +52,7 @@ import {Confirm} from '../../shared/ui/confirm/confirm';
 export class TaxSettingsPage implements HasUnsavedChanges {
     private readonly api = inject(TaxSettingsApi);
     private readonly confirm = inject(Confirm);
+    private readonly dialog = inject(HlmDialogService);
 
     protected readonly form = signal<SettingsForm | null>(null);
     protected readonly defaults = signal<ActivityDefaults[]>([]);
@@ -75,6 +79,23 @@ export class TaxSettingsPage implements HasUnsavedChanges {
     });
 
     protected readonly periodSummary = periodSummary;
+
+    private readonly year = new Date().getUTCFullYear();
+    /** URSSAF frequency this year and next, as saved: it is changed through its own form */
+    private readonly frequencies = computed(() => {
+        this.version();
+        const periods = this.form()?.periods ?? [];
+        if (!periods.length) return null;
+        return {current: frequencyInYear(periods, this.year), next: frequencyInYear(periods, this.year + 1)};
+    });
+    protected readonly frequencyText = computed(() => {
+        const f = this.frequencies();
+        if (!f) return '';
+        const label = (x: string) => (x === 'monthly' ? 'Mensuelle' : 'Trimestrielle');
+        return f.current === f.next
+            ? label(f.current)
+            : `${label(f.current)} en ${this.year}, ${label(f.next).toLowerCase()} à partir du 1er janvier ${this.year + 1}`;
+    });
 
     constructor() {
         void this.load();
@@ -119,6 +140,19 @@ export class TaxSettingsPage implements HasUnsavedChanges {
         if (ok) this.setSaved(this.saved);
     }
 
+    /** Saved right away: the form must not hold other changes, which the new settings would replace */
+    changeFrequency() {
+        const f = this.frequencies();
+        if (!f) return;
+        if (this.hasUnsavedChanges()) {
+            toast.error('Enregistre ou annule d’abord tes autres modifications');
+            return;
+        }
+        openFrequencyDialog(this.dialog, {year: this.year, ...f}).subscribe((saved) => {
+            if (saved) this.setSaved(saved);
+        });
+    }
+
     toggleOpen(p: PeriodForm) {
         this.openKey.set(this.openKey() === p.key ? null : p.key);
     }
@@ -135,7 +169,9 @@ export class TaxSettingsPage implements HasUnsavedChanges {
         const f = this.form();
         if (!f) return;
         const today = todayIso();
-        const p = copyPeriod(this.sortedPeriods()[0], f.periods.some((x) => x.from === today) ? '' : today);
+        // From the period in force today, not the newest: a planned frequency change must not reach back to today
+        const base = this.sortedPeriods().find((x) => x.key === this.currentKey()) ?? this.sortedPeriods()[0];
+        const p = copyPeriod(base, f.periods.some((x) => x.from === today) ? '' : today);
         f.periods.push(p);
         this.version.update((v) => v + 1);
         this.openKey.set(p.key);

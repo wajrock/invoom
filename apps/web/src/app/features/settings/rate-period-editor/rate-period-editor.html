@@ -81,19 +81,7 @@
 
 <div>
     <p class="text-muted-foreground mb-2 text-xs font-medium tracking-wide uppercase">Paramètres annuels</p>
-    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div class="grid gap-1.5">
-            <label hlmLabel [for]="'freq-' + p.key">Déclaration URSSAF</label>
-            <select
-                class="select-native"
-                [id]="'freq-' + p.key"
-                [ngModelOptions]="{standalone: true}"
-                [(ngModel)]="p.declarationFrequency"
-            >
-                <option value="quarterly">Trimestrielle</option>
-                <option value="monthly">Mensuelle</option>
-            </select>
-        </div>
+    <div class="grid gap-3 sm:grid-cols-3">
         <div class="grid gap-1.5">
             <label hlmLabel [for]="'cfe-' + p.key">CFE annuelle (€)</label>
             <input

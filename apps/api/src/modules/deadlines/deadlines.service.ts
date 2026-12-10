@@ -1,7 +1,7 @@
 import {and, gte, isNotNull, isNull, lte} from 'drizzle-orm';
 import type {Deps} from '../../core/deps.ts';
 import {deadlines} from '../../db/schema/index.ts';
-import {generateDeadlines, type DeadlineKind} from '../fiscal/index.ts';
+import {generateDeadlines, urssafKeyEnd, type DeadlineKind} from '../fiscal/index.ts';
 import {listEncaissements} from '../payments/payments.store.ts';
 import {getTaxSettings} from '../settings/settings.store.ts';
 import type {CustomDeadline} from './deadline.schema.ts';
@@ -34,11 +34,16 @@ export async function listDeadlines(deps: Deps, from: string, to: string): Promi
         statusRows.filter((r) => cipher.decryptJson<{dismissed?: boolean}>(r.data).dismissed).map((r) => r.autoKey!),
     );
 
-    // Opt-in (tax settings): a new account only has the reminders it adds
+    // The first declaration is paid at once, so ticking one of its periods ticks them all. This also keeps the status
+    // of its former keys, from when it was one deadline keyed by its last period (those end before its due date too).
+    const firstDone = (dueOn: string) =>
+        statusRows.find((r) => r.doneAt && (urssafKeyEnd(r.autoKey!) ?? '9999') <= dueOn)?.doneAt ?? null;
+
+    // On after onboarding (tax settings); off in the bare defaults, where an account only has the reminders it adds
     const auto: DeadlineView[] = (tax.autoDeadlines ? generateDeadlines(years, items, tax) : [])
         .filter((d) => d.dueOn >= from && d.dueOn <= to && !dismissed.has(d.autoKey))
         .map((d) => {
-            const doneAt = doneMap.get(d.autoKey) ?? null;
+            const doneAt = doneMap.get(d.autoKey) ?? (d.firstDeclaration ? firstDone(d.dueOn) : null);
             return {
                 id: d.autoKey,
                 auto: true,

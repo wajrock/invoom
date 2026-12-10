@@ -42,8 +42,8 @@ export async function applyOnboarding(deps: Deps, {company, tax}: OnboardingInpu
                 declarationFrequency: tax.declarationFrequency,
             },
         ],
-        // No deadline by default: the user turns them on in the tax settings
-        autoDeadlines: false,
+        // The answers above are what the URSSAF, CFE and income tax calendar needs
+        autoDeadlines: true,
     };
     await putSetting(deps, 'tax', settings);
 }

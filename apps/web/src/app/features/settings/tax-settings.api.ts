@@ -1,6 +1,12 @@
 import {inject, Injectable} from '@angular/core';
 import {ApiClient} from '../../core/http/api-client';
-import type {ActivityDefaults, TaxSettings} from './tax-settings.models';
+import type {ActivityDefaults, DeclarationFrequency, TaxSettings} from './tax-settings.models';
+
+/** "now": from January 1 of this year (a correction); "next-year": a change asked to URSSAF */
+export interface FrequencyChange {
+    frequency: DeclarationFrequency;
+    from: 'now' | 'next-year';
+}
 
 @Injectable({providedIn: 'root'})
 export class TaxSettingsApi {
@@ -11,6 +17,9 @@ export class TaxSettingsApi {
     }
     save(s: TaxSettings) {
         return this.api.put<TaxSettings>('/api/settings/tax', s);
+    }
+    setDeclarationFrequency(change: FrequencyChange) {
+        return this.api.put<TaxSettings>('/api/settings/tax/declaration-frequency', change);
     }
     defaults() {
         return this.api.get<ActivityDefaults[]>('/api/settings/tax/defaults');
